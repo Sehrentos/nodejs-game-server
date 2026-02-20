@@ -1,6 +1,7 @@
 import express from 'express';
 import { generateToken } from '../../utils/jwt.js';
-import DB from '../../db/index.js';
+// import DB from '../../db/index.js';
+import DB from '../../database/index.js';
 import { Account } from '../../../../shared/models/Account.js';
 const router = express.Router({ caseSensitive: false });
 

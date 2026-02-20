@@ -3,7 +3,7 @@ import { Account } from "../../../shared/models/Account.js";
 
 const SALT = process.env.DB_SALT || 'your_unique_salt';
 
-const DB_CREATE = `
+export const DB_CREATE_ACCOUNT = `
 CREATE TABLE IF NOT EXISTS account (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   username TEXT NOT NULL UNIQUE,
@@ -49,7 +49,7 @@ export class TableAccount {
 	 * Creates the table in the database if it doesn't already exist
 	 */
 	create() {
-		return this.db.query('run', DB_CREATE)
+		return this.db.query('run', DB_CREATE_ACCOUNT)
 	}
 
 	/**

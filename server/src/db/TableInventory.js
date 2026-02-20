@@ -1,4 +1,4 @@
-const DB_CREATE = `
+export const DB_CREATE_INVENTORY = `
 CREATE TABLE IF NOT EXISTS inventory (
   _id INTEGER PRIMARY KEY AUTOINCREMENT,
   _owner INTEGER NOT NULL DEFAULT 0,
@@ -37,7 +37,7 @@ export class TableInventory {
 	 * Creates the table in the database if it doesn't already exist
 	 */
 	create() {
-		return this.db.query('run', DB_CREATE)
+		return this.db.query('run', DB_CREATE_INVENTORY)
 	}
 
 	/**

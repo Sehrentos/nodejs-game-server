@@ -1,5 +1,6 @@
 // tool to create a new account
 // example: node tools/createAccount.js john_doe password123 johndoe@example.com
+import 'dotenv/config';
 import { Account } from "../../shared/models/Account.js";
 import db from '../src/db/index.js';
 
@@ -32,7 +33,7 @@ try {
 	console.log('Test login:', account)
 
 } catch (err) {
-	console.log(err);
+	console.log('createAccount error:', err);
 }
 
 db.close();

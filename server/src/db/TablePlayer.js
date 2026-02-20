@@ -1,4 +1,4 @@
-const DB_CREATE = `CREATE TABLE IF NOT EXISTS player (
+export const DB_CREATE_PLAYER = `CREATE TABLE IF NOT EXISTS player (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   account_id INTEGER NOT NULL DEFAULT 0,
   sprite_id INTEGER NOT NULL DEFAULT 0,
@@ -9,12 +9,6 @@ const DB_CREATE = `CREATE TABLE IF NOT EXISTS player (
   job_level INTEGER NOT NULL DEFAULT 1,
   job_exp INTEGER NOT NULL DEFAULT 0,
   money INTEGER NOT NULL DEFAULT 0,
-  str INTEGER NOT NULL DEFAULT 0,
-  agi INTEGER NOT NULL DEFAULT 0,
-  vit INTEGER NOT NULL DEFAULT 0,
-  int INTEGER NOT NULL DEFAULT 0,
-  dex INTEGER NOT NULL DEFAULT 0,
-  luk INTEGER NOT NULL DEFAULT 0,
   hp INTEGER NOT NULL DEFAULT 0,
   hp_max INTEGER NOT NULL DEFAULT 0,
   mp INTEGER NOT NULL DEFAULT 0,
@@ -29,6 +23,14 @@ const DB_CREATE = `CREATE TABLE IF NOT EXISTS player (
   sex INTEGER NOT NULL DEFAULT 0,
   last_login TEXT DEFAULT NULL
 )`
+
+// test, was these nessesary?
+//   str INTEGER NOT NULL DEFAULT 0,
+//   agi INTEGER NOT NULL DEFAULT 0,
+//   vit INTEGER NOT NULL DEFAULT 0,
+//   int INTEGER NOT NULL DEFAULT 0,
+//   dex INTEGER NOT NULL DEFAULT 0,
+//   luk INTEGER NOT NULL DEFAULT 0,
 
 /**
  * @typedef {Object} TPlayerTable
@@ -78,7 +80,7 @@ export class TablePlayer {
 	 * Creates the table in the database if it doesn't already exist
 	 */
 	create() {
-		return this.db.query('run', DB_CREATE)
+		return this.db.query('run', DB_CREATE_PLAYER)
 	}
 
 	/**

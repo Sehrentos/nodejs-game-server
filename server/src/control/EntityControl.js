@@ -27,7 +27,9 @@ import SkillControl from './SkillControl.js';
 import { sendMapEntity, sendMapRemoveEntity } from '../events/sendMap.js';
 import { sendPlayerLeave } from '../events/sendPlayerLeave.js';
 import { removeEntityFromMaps } from '../actions/entity.js';
-import DB from '../db/index.js';
+import { PacketManager } from '../../../shared/packets/PacketManager.js';
+// import DB from '../db/index.js';
+import DB from '../database/index.js';
 
 export class EntityControl {
 	/**
@@ -83,11 +85,11 @@ export class EntityControl {
 
 		// bind WebSocket functions for Players
 		if (entity.type === TYPE.PLAYER) {
-			this._onSocketHeartbeat = setInterval(this.onSocketHeartbeat.bind(this), Const.SOCKET_HEARTBEAT_INTERVAL)
-			// periodic player state sync (fallback to 60s if not defined)
-			this._onPeriodicSave = setInterval(() => {
-				this.syncPlayerToDb().catch(e => console.log(`[${this.constructor.name}] periodic sync error:`, e.message || e))
-			}, (Const.PLAYER_AUTO_SAVE_INTERVAL || 60000))
+			// register this player control to world's central scheduler
+			if (this.world && typeof this.world.registerPlayerControl === 'function') {
+				this.world.registerPlayerControl(this)
+			}
+
 			this._onSocketClose = this.onSocketClose.bind(this)
 			this._onSocketError = this.onSocketError.bind(this)
 			this._onSocketMessage = this.onSocketMessage.bind(this)
@@ -95,6 +97,14 @@ export class EntityControl {
 			this.socket.on('close', this._onSocketClose)
 			this.socket.on('error', this._onSocketError)
 			this.socket.on('message', this._onSocketMessage)
+
+			// outgoing send queue to handle backpressure
+			this._sendQueue = []
+			this._sendInProgress = false
+			this._maxBufferedAmount = Number(process.env.SOCKET_MAX_BUFFERED_AMOUNT) || (64 * 1024) // 64KB
+			// keep original send method and override socket.send so existing calls keep working
+			this._originalSocketSend = this.socket.send.bind(this.socket)
+			this.socket.send = this._enqueueSend.bind(this)
 		}
 	}
 
@@ -114,7 +124,19 @@ export class EntityControl {
 		// check if the message is binary (not JSON)
 		if (isBinary) {
 			console.log(`[${this.constructor.name}] "${this.entity.name}" sent binary message!`);
-			console.log("Binary message is not implemented.");
+			console.log("Binary messages is not fully implemented.");
+
+			// server reads test binary packet
+			// const buffer = new ArrayBuffer(9); // 1 byte ID + 4 byte float X + 4 byte float Y
+			// const buffer = Buffer.from(data); // 1 byte ID + 4 byte float X + 4 byte float Y
+			// const packetType = buffer.readUInt8(0); // header
+			// const x = buffer.readFloatLE(1); // X (setFloat32, little endian)
+			// const y = buffer.readFloatLE(5); // Y (setFloat32, little endian)
+			const buffer = Buffer.from(data);
+			const type = buffer[0]; // Shortcut: same as buffer.readUInt8(0)
+			const decoded = PacketManager.read(type, buffer);
+
+			console.log(`[${this.constructor.name}] "${this.entity.name}" sent binary message!`, type, decoded.x, decoded.y);
 			return;
 		}
 		// This code will only execute if the message is NOT rate limited.
@@ -153,9 +175,10 @@ export class EntityControl {
 			const player = this.entity
 			const world = player.control.world
 			console.log(`[${this.constructor.name}] onSocketClose "${player.name}" connection closed.`);
-			clearInterval(this._onSocketHeartbeat) // stop heartbeat (ping/pong)
-			// stop periodic save
-			if (this._onPeriodicSave) clearInterval(this._onPeriodicSave)
+			// unregister from world's scheduler so central timers stop calling this control
+			if (this.world && typeof this.world.unregisterPlayerControl === 'function') {
+				this.world.unregisterPlayerControl(this)
+			}
 			this.socket.off('close', this._onSocketClose)
 			this.socket.off('error', this._onSocketError)
 			this.socket.off('message', this._onSocketMessage)
@@ -197,6 +220,68 @@ export class EntityControl {
 	onSocketError(error) {
 		console.log(`[${this.constructor.name}] onError "${this.entity.name}"`, error.message || error || '[no-code]');
 		this.entity.emit('socket.error', error)
+	}
+
+	/**
+	 * Enqueue send to handle backpressure. This method replaces the socket.send
+	 * so existing code calling `socket.send(...)` will go through this queue.
+	 */
+	_enqueueSend(data, options, cb) {
+		if (typeof options === 'function') {
+			cb = options
+			options = undefined
+		}
+		try {
+			if (!this.socket || this.socket.readyState !== 1) return
+		} catch (e) {
+			return
+		}
+
+		const buffered = (this.socket && this.socket.bufferedAmount) || 0
+		// if socket is already above threshold or queue has pending items, enqueue
+		if (buffered > this._maxBufferedAmount || this._sendQueue.length > 0) {
+			this._sendQueue.push({ data, options, cb })
+			this._flushSendQueue()
+			return
+		}
+
+		// send immediately and flush queue afterwards
+		this._originalSocketSend(data, options, (err) => {
+			if (cb) cb(err)
+			if (err) {
+				console.log(`[${this.constructor.name}] socket.send error:`, err.message || err)
+				return
+			}
+			this._flushSendQueue()
+		})
+	}
+
+	/**
+	 * Flushes the send queue, attempting to send the first item in the queue.
+	 * If the socket is not ready or an error occurs, the queue is cleared.
+	 * After sending the item, the `_sendInProgress` flag is set to false and the
+	 * `_flushSendQueue` is called again using setImmediate to allow the queue
+	 * to be flushed repeatedly.
+	 */
+	_flushSendQueue() {
+		if (this._sendInProgress) return
+		if (this._sendQueue.length === 0) return
+		try {
+			if (!this.socket || this.socket.readyState !== 1) {
+				this._sendQueue = []
+				return
+			}
+		} catch (e) {
+			this._sendQueue = []
+			return
+		}
+		this._sendInProgress = true
+		const item = this._sendQueue.shift()
+		this._originalSocketSend(item.data, item.options, (err) => {
+			if (item.cb) item.cb(err)
+			this._sendInProgress = false
+			setImmediate(() => this._flushSendQueue())
+		})
 	}
 
 	/**

@@ -1,0 +1,8 @@
+import os from 'node:os';
+import path from 'node:path';
+
+// Determine the path based on the Platform
+const PIPE_NAME = 'sqlite-database';
+export const socketPath = process.platform === 'win32'
+	? path.join('\\\\.\\pipe', PIPE_NAME)
+	: path.join(os.tmpdir(), PIPE_NAME + '.sock');

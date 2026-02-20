@@ -1,5 +1,5 @@
 import { COOLDOWN_SOCKET_SEND_MAP, COOLDOWN_SOCKET_SEND_PLAYER } from "../../../shared/Constants.js";
-import { sendMapUpdate } from "./sendMap.js";
+import { sendMapUpdate, buildMapUpdateForPlayer } from "./sendMap.js";
 import { sendPlayerUpdate } from "./sendPlayer.js";
 
 /**
@@ -38,22 +38,37 @@ export default function onEntityUpdatePlayer(player, timestamp) {
 		// send full map state update
 		// so the client can update the map and it's entities
 		// uses delta updates to update entity positions
+		let deltaUpdates = null
 		if (ctrl._socketSentMapUpdateCd.isExpired(timestamp) && map != null) {
 			ctrl._socketSentMapUpdateCd.set(timestamp + COOLDOWN_SOCKET_SEND_MAP)
-			// check for delta updates
-			let deltaUpdates = sendMapUpdate(player, map)
-			if (deltaUpdates != null) ctrl.socket.send(deltaUpdates)
+			// use cached map deltas computed by World
+			const deltas = ctrl.world.getMapDeltas(map, timestamp)
+			if (deltas && deltas.length > 0) {
+				deltaUpdates = buildMapUpdateForPlayer(player, map, deltas)
+			}
 		}
 
 		// send full player state update (e.g. every 1-10 seconds).
 		// Note: This uses delta updates to update player state.
+		let playerUpdate = null
 		if (ctrl._socketSentPlayerUpdateCd.isExpired(timestamp)) {
 			ctrl._socketSentPlayerUpdateCd.set(timestamp + COOLDOWN_SOCKET_SEND_PLAYER)
-			let deltaUpdate = sendPlayerUpdate(player)
-			if (deltaUpdate != null) {
-				// console.log(`[Event.onEntityUpdatePlayer] "${player.name}" sending delta update:`, deltaUpdate)
-				ctrl.socket.send(deltaUpdate)
+			playerUpdate = sendPlayerUpdate(player)
+		}
+
+		// send combined batch if both updates exist to reduce number of socket.send calls
+		if (deltaUpdates != null && playerUpdate != null) {
+			try {
+				const batch = { type: 'batch', updates: [JSON.parse(deltaUpdates), JSON.parse(playerUpdate)] }
+				ctrl.socket.send(JSON.stringify(batch))
+			} catch (e) {
+				// fallback to separate sends on parse/stringify error
+				ctrl.socket.send(deltaUpdates)
+				ctrl.socket.send(playerUpdate)
 			}
+		} else {
+			if (deltaUpdates != null) ctrl.socket.send(deltaUpdates)
+			if (playerUpdate != null) ctrl.socket.send(playerUpdate)
 		}
 
 		// TODO implement other player updates, like stats that needs to be more frequent?

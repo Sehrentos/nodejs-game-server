@@ -139,6 +139,12 @@ SPR[SPR_ID.MOB_FROG] = new Sprite(PATH_SPRITES + 'frog_1.png', [
 	[250, 300, 0, 3], // left
 	[250, 300, 0, 2], // right
 ], RGB_255)
+SPR[SPR_ID.MOB_LOCK_CAT] = new Sprite(PATH_SPRITES + 'lukko_kissa.png', [
+	[250, 300, 0, 0],
+	[240, 300, 0, 1], // back
+	[250, 300, 0, 3], // left
+	[250, 300, 0, 2], // right
+], RGB_255)
 
 // #endregion
 

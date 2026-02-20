@@ -1,6 +1,7 @@
 import express from 'express';
 import { generateToken, verifyToken } from '../../utils/jwt.js';
-import DB from '../../db/index.js';
+// import DB from '../../db/index.js';
+import DB from '../../database/index.js';
 import jwt from 'jsonwebtoken';
 const loginRouter = express.Router({ caseSensitive: false });
 

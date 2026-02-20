@@ -56,6 +56,7 @@ export const SPR_ID = {
 	MOB_GHOST: 32,
 	MOB_SNAKE: 33,
 	MOB_FROG: 34,
+	MOB_LOCK_CAT: 39,
 }
 
 Object.freeze(SPR_ID)

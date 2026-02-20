@@ -2,7 +2,8 @@ import { TYPE } from "../../../shared/enum/Entity.js";
 import { REGEX_BLACKLIST_PLAYER_NAMES } from "../../../shared/Constants.js";
 import { sendChat } from "./sendChat.js";
 import { SPR_ID, SPR_MAP } from "../../../shared/enum/Sprite.js";
-import DB from '../../src/db/index.js';
+// import DB from '../../src/db/index.js';
+import DB from '../database/index.js';
 
 /**
  * Chat commands available in the game

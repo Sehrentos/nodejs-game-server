@@ -1,5 +1,6 @@
 // tool to drop all tables and recreate the database
 // example: node tools/dropTables.js
+import 'dotenv/config';
 import db from '../src/db/index.js';
 
 try {

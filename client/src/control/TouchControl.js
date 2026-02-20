@@ -1,4 +1,5 @@
 import { PLAYER_TOUCH_AREA_SIZE } from "../../../shared/Constants.js"
+import { PacketManager, PacketTypes } from "../../../shared/packets/PacketManager.js"
 import { findMapEntitiesInRadius } from "../../../shared/utils/EntityUtils.js"
 import { sendTouchPosition } from "../events/sendTouchPosition.js"
 
@@ -57,6 +58,18 @@ export default class TouchControl {
 		// send a "click" message to the server if it's open
 		// server EntityControl.onClickPosition
 		this.state.socket.send(sendTouchPosition(x, y))
+
+		// test sending binary packet
+		console.log("Sending test binary packet...", x, y);
+		// const buffer = new ArrayBuffer(9); // 1 byte ID + 4 byte float X + 4 byte float Y
+		// const view = new DataView(buffer);
+		// view.setUint8(0, 100);       // Header: Packet Type 1
+		// view.setFloat32(1, x, true);  // X Coord
+		// view.setFloat32(5, y, true);  // Y Coord
+		// this.state.socket.send(buffer);
+
+		const buffer = PacketManager.write(PacketTypes.PLAYER_MOVE, { x, y });
+		this.state.socket.send(buffer);
 
 		// client-side predictions
 		this.state.playerControl?.touchPosition(x, y)

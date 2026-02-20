@@ -304,6 +304,19 @@ export const MOBS = {
 		aspd: 1000,
 		range: 18,
 	},
+	LOCK_CAT: {
+		id: 39,
+		spriteId: SPR.MOB_LOCK_CAT,
+		type: TYPE.MONSTER,
+		name: "Lock Cat",
+		hp: 1500,
+		hpMax: 1500,
+		baseExp: 800,
+		jobExp: 800,
+		atk: 100,
+		aspd: 1000,
+		range: 18,
+	},
 };
 
 const MOB_KEYS = Object.keys(MOBS)

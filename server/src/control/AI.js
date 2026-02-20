@@ -19,16 +19,26 @@ export class AI {
 	 * @param {number} timestamp `performance.now()` from the world.onTick
 	 */
 	onUpdate(timestamp) {
-		// const deltaTime = timestamp - this.world.startTime // ms elapsed, since server started
-		// console.log(`Entity ${this.name} (${startTime}/${deltaTime}) tick.`)
-		// const deltaTime = performance.now() - startTime // ms elapsed, since server started
-		// when monster is idling, make it move a bit
-		this.onIddleMovement(timestamp)
-
-		// find entities in nearby
-		// and set the target entity
-		// then attack it
-		this.detectNearby(ENTITY_AI_NEARBY_RANGE, timestamp)
+		// Offload AI computation: enqueue minimal entity state to world pendingAI queue
+		try {
+			const ctrl = this.entity.control
+			if (ctrl && ctrl.world && Array.isArray(ctrl.world.pendingAI)) {
+				ctrl.world.pendingAI.push({
+					mapId: ctrl.map?.id || 0,
+					gid: this.entity.gid,
+					type: this.entity.type,
+					lastX: this.entity.lastX,
+					lastY: this.entity.lastY,
+					range: this.entity.range,
+					saveX: this.entity.saveX,
+					saveY: this.entity.saveY,
+					dir: this.entity.dir,
+					hp: this.entity.hp
+				})
+			}
+		} catch (e) {
+			console.error(`${this.constructor.name} enqueue error:`, e.message || e)
+		}
 	}
 
 	/**

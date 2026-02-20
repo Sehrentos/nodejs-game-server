@@ -193,6 +193,7 @@ export function sendMap(player, map, isFullUpdate = false) {
  * @prop {import("../../../shared/models/Entity.js").TEntityProps[]} entities
  */
 export function sendMapUpdate(player, map) {
+	// legacy: kept for compatibility but prefer using cached deltas via buildMapUpdateForPlayer
 	const updateStack = [] // the delta updates
 
 	// reduce packet size, by filtering out entities that are not visible or not in range
@@ -210,6 +211,43 @@ export function sendMapUpdate(player, map) {
 	}
 
 	if (updateStack.length === 0) return
+	return JSON.stringify({ type: "map-update", entities: updateStack })
+}
+
+/**
+ * Compute delta updates for all entities in a map. This is intended to be
+ * called once per map per interval and cached to avoid recomputing deltas
+ * for every player.
+ * @param {import("../../../shared/models/WorldMap.js").WorldMap} map
+ * @returns {Array<Object>} array of delta objects
+ */
+export function computeMapDeltas(map) {
+	const updateStack = []
+	for (const entity of map.entities) {
+		// skip static types from delta
+		if (entity.type === TYPE.PORTAL || entity.type === TYPE.NPC) continue
+		const delta = getEntityDelta(entity)
+		if (delta != null) updateStack.push(delta)
+	}
+	return updateStack
+}
+
+/**
+ * Build a player-specific map-update JSON string from precomputed deltas.
+ * Filters deltas based on visibility and player's view area.
+ */
+export function buildMapUpdateForPlayer(player, map, deltas) {
+	if (!deltas || deltas.length === 0) return null
+	const updateStack = []
+	for (const d of deltas) {
+		// find entity by gid to check position and visibility
+		const ent = map.entities.find(e => e.gid === d.gid)
+		if (!ent) continue
+		if (!ent.visible) continue
+		if (PLAYER_VIEW_AREA_SIZE > 0 && !inRangeOf(player, ent.lastX, ent.lastY, PLAYER_VIEW_AREA_SIZE)) continue
+		updateStack.push(d)
+	}
+	if (updateStack.length === 0) return null
 	return JSON.stringify({ type: "map-update", entities: updateStack })
 }
 

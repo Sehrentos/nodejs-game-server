@@ -11,7 +11,8 @@ import { Item } from "../../../shared/models/Item.js"
 import { sendChat } from "../events/sendChat.js"
 import { sendPlayer } from "../events/sendPlayer.js"
 import createGameId from "../utils/createGameId.js"
-import DB from "../db/index.js"
+// import DB from "../db/index.js"
+import DB from '../database/index.js';
 
 /**
  * Move the player to a new map.

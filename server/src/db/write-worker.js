@@ -1,4 +1,4 @@
-import 'dotenv/config';
+// import 'dotenv/config';
 import { parentPort } from 'worker_threads';
 import DatabaseSync from 'better-sqlite3';
 // import { DatabaseSync } from 'node:sqlite';
@@ -18,7 +18,7 @@ db.pragma('journal_mode = WAL');
 // Store temporary tables and indices in memory for speed
 //db.pragma('temp_store = MEMORY');
 
-//console.log(`Current mode: ${db.pragma('journal_mode', { simple: true })}`);
+console.log(`Current mode: ${db.pragma('journal_mode', { simple: true })}`, process.env.SQLITE_FILE);
 
 /**
  * A simple queue to manage incoming database write requests

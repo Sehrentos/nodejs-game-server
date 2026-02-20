@@ -16,7 +16,7 @@
  * If clustering is disabled, the script logs the PID and starts the server
  * in the single running process.
  *
- * Gotchas and future suggestions: Consider limiting or rate‑limiting
+ * Gotchas and future suggestions: Consider limiting or rate limiting
  * restarts in the exit handler to avoid tight crash/restart loops,
  * and ensure your server binds correctly in cluster mode
  * (Node will balance incoming connections across workers).
@@ -24,21 +24,35 @@
  * (e.g., checking truthy values) or document that it must
  * be the string "true".
  */
-import 'dotenv/config';
-import cluster from 'cluster';
 import os from 'os';
+import cluster from 'cluster';
+// import { fork } from 'child_process';
 import { server } from './src/server.js';
 
 const useCluster = process.env.USE_CLUSTER === "true" ? true : false;
 
+// const startDatabase = () => {
+// 	console.log('Starting database...');
+// 	const database = fork('./src/database/IPCDBServer.js', ['--fork']);
+// 	database.on('message', (data) => console.log('received from database:', data));
+// 	database.on('error', (error) => console.error('error from database:', error));
+// 	database.on('exit', (code, signal) => {
+// 		console.log(`Database process ${database.pid} died. Restarting...`);
+// 		startDatabase();
+// 	});
+// }
+
 // multi core mode
 if (useCluster) {
-	const numSPUs = os.cpus().length;
+	const numCPUs = os.cpus().length;
+	const halfCPUs = Math.floor(numCPUs / 2);
 	// spread processes on multiple cores
 	if (cluster.isPrimary) {
 		console.log(`Master process ${process.pid} is running.`);
+		// start single database process
+		// startDatabase();
 
-		for (let i = 0; i < numSPUs; i++) {
+		for (let i = 0; i < halfCPUs; i++) {
 			cluster.fork();
 		}
 
@@ -53,5 +67,6 @@ if (useCluster) {
 } else {
 	// single core mode
 	console.log(`Process ${process.pid} is running.`);
+	// startDatabase();
 	server();
 }
