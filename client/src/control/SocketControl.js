@@ -43,7 +43,7 @@ export default class SocketControl {
 
 		// update chat list, the UI might not be ready yet
 		// set chat message directly
-		this.state.chat.set((current) => ([...current, {
+		this.state.chat.update((current) => ([...current, {
 			type: "chat",
 			channel: "log",
 			from: "client",
@@ -77,7 +77,7 @@ export default class SocketControl {
 
 	/**
 	 * Sends data to the server via WebSocket
-	 * @param {string | ArrayBufferLike | Blob | ArrayBufferView} data - The data to send.
+	 * @param {string | Blob | BufferSource} data - The data to send.
 	 */
 	send(data) {
 		if (this._socket != null && this._socket.readyState === WebSocket.OPEN) {
@@ -116,7 +116,7 @@ export default class SocketControl {
 			timestamp: Date.now(),
 		}
 		// update chat state
-		this.state.chat.set((current) => ([...current, chatParams]))
+		this.state.chat.update((current) => ([...current, chatParams]))
 	}
 
 	/**
@@ -136,9 +136,7 @@ export default class SocketControl {
 			message: "Socket error in connection establishment",
 			timestamp: Date.now(),
 		}
-		// Events.emit("ui-chat", chatParams);
-		// update chat state
-		this.state.chat.set((current) => ([...current, chatParams]))
+		this.state.chat.update((current) => ([...current, chatParams]))
 	}
 
 	/**
@@ -158,9 +156,7 @@ export default class SocketControl {
 			message: "Socket closed",
 			timestamp: Date.now(),
 		}
-		// Events.emit("ui-chat", chatParams);
-		// update chat state
-		this.state.chat.set((current) => ([...current, chatParams]))
+		this.state.chat.update((current) => ([...current, chatParams]))
 
 		Events.emit("ui-dialog-toggle", { id: "socket-connection" })
 	}

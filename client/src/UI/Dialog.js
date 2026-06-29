@@ -77,9 +77,8 @@ export default function DialogUI(props = {}, ...children) {
 
 /**
  * Toggle dialog visibility
- * @param {Object} props
- * @param {string} [props.id] - Dialog ID
+ * @param {{ id: string }} arg0
  */
-function toggle(props = {}) {
-	document.querySelector(`#${props.id}`)?.classList?.toggle("open")
+function toggle({ id }) {
+	document.querySelector(`#${id}`)?.classList?.toggle("open")
 }

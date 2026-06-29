@@ -72,12 +72,12 @@ function onclick(event) {
 
 	// Get all elements with class="tablinks" and remove the class "active"
 	for (let i = 0; i < tablinks.length; i++) {
-		tablinks[i].classList.remove("active")
+		tablinks[i]?.classList.remove("active")
 	}
 
 	// Get all elements with class="tabcontent" and remove the class "active"
 	for (let i = 0; i < tabContents.length; i++) {
-		tabContents[i].classList.remove("active")
+		tabContents[i]?.classList.remove("active")
 	}
 
 	// Show the current tab, and add an "active" class

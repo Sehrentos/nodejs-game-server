@@ -27,16 +27,12 @@ export default function DialogNPC(state) {
 	 * @param {boolean} [visible] optional. set visibility with boolean or use toggle when undefined
 	 */
 	function toggle(visible) {
-		switch (visible) {
-			case true:
-				ui.classList.add("open")
-				break;
-			case false:
-				ui.classList.remove("open")
-				break;
-			default:
-				ui.classList.toggle("open")
-				break;
+		if (visible === true) {
+			ui.classList.add("open")
+		} else if (visible === false) {
+			ui.classList.remove("open")
+		} else {
+			ui.classList.toggle("open")
 		}
 	}
 
@@ -89,7 +85,7 @@ export default function DialogNPC(state) {
 	 * toggles the visibility of the next article element
 	 */
 	function showNextArticle() {
-		if (!state.player.value || !state.socket) return
+		if (!state.player.value.gid || !state.socket) return
 		const articles = ui.querySelectorAll("article")
 		if (currentArticle >= articles.length) {
 			currentArticle = articles.length - 1
@@ -98,11 +94,8 @@ export default function DialogNPC(state) {
 		}
 
 		for (let i = 0; i < articles.length; i++) {
-			if (i === currentArticle) {
-				articles[i].style.display = "block"
-			} else {
-				articles[i].style.display = "none"
-			}
+			//@ts-ignore
+			articles[i].style.display = (i === currentArticle) ? "block" : "none"
 		}
 
 		// send a "next" message to the server if it's open
@@ -111,7 +104,7 @@ export default function DialogNPC(state) {
 
 		// Shop UI check existence of button.sell-list-items
 		// if exists, populate it with sellable items from inventory
-		const listItems = articles[currentArticle].querySelector("ul.sell-list-items")
+		const listItems = articles[currentArticle]?.querySelector("ul.sell-list-items")
 		if (listItems != null) {
 			//@ts-ignore
 			updateSellListItems(listItems)
@@ -139,7 +132,7 @@ export default function DialogNPC(state) {
 		})
 
 		if (items.length === 0) {
-			listElement.innerHTML = "<li>No items to sell</li>"
+			listElement.replaceChildren(li("No items to sell"))
 			return
 		}
 
@@ -155,11 +148,11 @@ export default function DialogNPC(state) {
 					/** @type {HTMLSpanElement|null} */
 					const currentSelectedAmount = listItem.querySelector(".selected-item-amount")
 					if (currentSelectedAmount) {
-						let selectedAmount = parseInt(currentSelectedAmount.dataset.selectedItemAmount || "0", 10)
+						let selectedAmount = parseInt(currentSelectedAmount.dataset['selectedItemAmount'] || "0", 10)
 						if (selectedAmount >= item.amount) return
 						selectedAmount++
-						currentSelectedAmount.dataset.selectedItemId = item.id.toString()
-						currentSelectedAmount.dataset.selectedItemAmount = selectedAmount.toString()
+						currentSelectedAmount.dataset['selectedItemId'] = item.id.toString()
+						currentSelectedAmount.dataset['selectedItemAmount'] = selectedAmount.toString()
 						currentSelectedAmount.textContent = `Sell amount: ${selectedAmount}`
 					}
 				},
@@ -183,10 +176,10 @@ export default function DialogNPC(state) {
 		/** @type {HTMLSpanElement|null} */
 		const currentSelectedAmount = listItem.querySelector(".selected-item-amount")
 		if (currentSelectedAmount) {
-			let selectedAmount = parseInt(currentSelectedAmount.dataset.selectedItemAmount || "0", 10)
+			let selectedAmount = parseInt(currentSelectedAmount.dataset['selectedItemAmount'] || "0", 10)
 			if (selectedAmount) {
 				selectedAmount--
-				currentSelectedAmount.dataset.selectedItemAmount = selectedAmount.toString()
+				currentSelectedAmount.dataset['selectedItemAmount'] = selectedAmount.toString()
 				currentSelectedAmount.textContent = `Sell amount: ${selectedAmount}`
 			}
 		}
@@ -199,7 +192,8 @@ export default function DialogNPC(state) {
 	 */
 	function onSellButtonClick() {
 		const articles = ui.querySelectorAll("article")
-		if (currentArticle >= articles.length) return
+		if (currentArticle >= articles.length || !articles[currentArticle]) return
+		//@ts-ignore
 		const listItems = articles[currentArticle].querySelectorAll("ul.sell-list-items li")
 		if (listItems.length === 0) return
 
@@ -209,8 +203,8 @@ export default function DialogNPC(state) {
 			/** @type {HTMLSpanElement|null} */
 			const currentSelectedAmount = _li.querySelector(".selected-item-amount")
 			if (currentSelectedAmount) {
-				const selectedItemId = parseInt(currentSelectedAmount.dataset.selectedItemId, 10)
-				const selectedItemAmount = parseInt(currentSelectedAmount.dataset.selectedItemAmount || "0", 10)
+				const selectedItemId = parseInt(currentSelectedAmount.dataset['selectedItemId'] || "0", 10)
+				const selectedItemAmount = parseInt(currentSelectedAmount.dataset['selectedItemAmount'] || "0", 10)
 				if (selectedItemAmount > 0) {
 					selectedItems.push({ id: selectedItemId, amount: selectedItemAmount })
 				}
@@ -220,7 +214,7 @@ export default function DialogNPC(state) {
 		// send a "sell" message to the server if it's open
 		// this will tell server that the dialog is accepted and will be closed
 		// and user can interact with other things or move
-		state.socket.send(sendDialog("sell", gid, state.player.value.gid, {
+		state.socket?.send(sendDialog("sell", gid, state.player.value.gid, {
 			sellItems: selectedItems
 		}))
 
@@ -231,7 +225,7 @@ export default function DialogNPC(state) {
 	 * Close UI and send close ACT
 	 */
 	function close() {
-		if (!state.player.value || !state.socket) return
+		if (!state.player.value.gid || !state.socket) return
 		toggle()
 		currentArticle = 0
 		ui.innerHTML = ""
@@ -250,7 +244,7 @@ export default function DialogNPC(state) {
 	 * Accept and send sell all ACT
 	 */
 	function acceptSellAll() {
-		if (!state.player.value || !state.socket) return
+		if (!state.player.value.gid || !state.socket) return
 		close()
 
 		// send a "accept" message to the server if it's open
@@ -267,7 +261,7 @@ export default function DialogNPC(state) {
 	 * @param {import("../../../server/src/events/sendDialog.js").TDialogPacket} data - The dialog packet from the server.
 	 */
 	function onDOMDialogUpdate(data) {
-		if (!state.player.value || !state.socket) return
+		if (!state.player.value.gid || !state.socket) return
 		gid = data.gid || ""
 		setContent(data.dialog || "")
 		toggle(true)

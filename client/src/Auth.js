@@ -46,8 +46,8 @@ export class Auth {
 			localStorage.removeItem("token")
 		}
 
-		this.jwtToken.set(data.token)
-		this.isLoggedIn.set(true)
+		this.jwtToken.update(data.token)
+		this.isLoggedIn.update(true)
 		return true
 	}
 
@@ -91,8 +91,8 @@ export class Auth {
 			localStorage.removeItem("token")
 		}
 
-		this.jwtToken.set(data.token)
-		this.isLoggedIn.set(true)
+		this.jwtToken.update(data.token)
+		this.isLoggedIn.update(true)
 		return true
 	}
 
@@ -133,8 +133,8 @@ export class Auth {
 			localStorage.removeItem("token")
 		}
 
-		this.jwtToken.set(data.token)
-		this.isLoggedIn.set(true)
+		this.jwtToken.update(data.token)
+		this.isLoggedIn.update(true)
 		return true
 	}
 
@@ -143,13 +143,15 @@ export class Auth {
 	 */
 	reset() {
 		localStorage.removeItem("token")
-		this.jwtToken.set("")
-		this.isLoggedIn.set(false)
+		this.jwtToken.update("")
+		this.isLoggedIn.update(false)
 	}
 }
 
-/**
- * Singleton instance of the Auth class.
- */
-const auth = new Auth()
-export default auth
+export default Auth
+
+// /**
+//  * Singleton instance of the Auth class.
+//  */
+// const auth = new Auth()
+// export default auth

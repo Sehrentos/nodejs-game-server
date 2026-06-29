@@ -121,14 +121,14 @@ function setupAdminInterface(world) {
 							}
 						}
 					}
-				} catch (e) {
+				} catch (/** @type {*} */e) {
 					console.log(`[Admin] signout (close connections) error:`, e.message || e)
 				}
 				// logout all from database
 				try {
 					const res = await db.account.logoutAll(false)
 					console.log(`[Admin] ${res.changes} accounts logged out.`)
-				} catch (e) {
+				} catch (/** @type {*} */e) {
 					console.log(`[Admin] logoutAll error:`, e.message || e)
 				}
 				socket.write('ACK_SIGNOUT_COMPLETE', () => {

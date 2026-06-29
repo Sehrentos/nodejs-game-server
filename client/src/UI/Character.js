@@ -28,7 +28,7 @@ export function Character(state) {
 
 	// subscribe to player changes for updates
 	state.player.subscribe((player) => {
-		if (player == null) {
+		if (!player.gid) {
 			headerName.textContent = "No character"
 			return
 		}
@@ -118,18 +118,18 @@ export function Character(state) {
 		))
 	}, true)
 
-	return div({
-		class: "ui card ui-character open",
-		"data-draggable": "true",
-		oncreate: (e) => {
-			const ui = e.detail.ui
-			// listen for the toggle event
-			Events.on("toggle", (data) => {
-				if (data.id !== "character") return
-				ui.classList.toggle("open")
-			})
-		}
-	},
+	return div(
+		{
+			class: "ui card ui-character open",
+			"data-draggable": "true",
+			oncreate: (e) => {
+				// listen for the toggle event
+				Events.on("ui-character-toggle", () => {
+					//@ts-ignore
+					const ui = e.target.classList.toggle("open")
+				})
+			}
+		},
 		AccordionUI({ id: "character", isOpen: false },
 			div(
 				headerName,

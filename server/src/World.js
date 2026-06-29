@@ -84,7 +84,8 @@ export class World {
 		// central heartbeat and periodic save timers for players
 		this._heartbeatTick = setInterval(() => {
 			for (const ctrl of this.playerControls) {
-				try { ctrl.onSocketHeartbeat() } catch (e) { console.log('[World] heartbeat error', e.message || e) }
+				try { ctrl.onSocketHeartbeat() }
+				catch (/** @type {*} */e) { console.log('[World] heartbeat error', e.message || e) }
 			}
 		}, SOCKET_HEARTBEAT_INTERVAL)
 
@@ -98,39 +99,40 @@ export class World {
 		// event bindings
 		this.socket.on('connection', this.onConnection.bind(this))
 
+		// TODO
 		// AI worker and pending queue
-		this.pendingAI = []
-		try {
-			this.aiWorker = new Worker(new URL('./workers/ai-worker.js', import.meta.url))
-			this.aiWorker.on('message', (msg) => {
-				const { timestamp, actions, error } = msg || {}
-				if (error) console.log('[World] aiWorker error:', error)
-				if (!actions || actions.length === 0) return
-				// apply actions on main thread
-				for (const a of actions) {
-					try {
-						// find entity by gid in maps
-						for (const map of this.maps) {
-							const ent = map.entities.find(e => e.gid === a.gid)
-							if (!ent) continue
-							if (a.action === 'move' && typeof a.dir === 'number') {
-								ent.control.move(a.dir, timestamp)
-							} else if (a.action === 'attack' && a.targetGid) {
-								const target = map.entities.find(e => e.gid === a.targetGid)
-								if (target) {
-									ent.control.follow(target, timestamp)
-									ent.control.attack(target, timestamp)
-								}
-							}
-						}
-					} catch (e) {
-						console.log('[World] apply AI action error', e.message || e)
-					}
-				}
-			})
-		} catch (e) {
-			console.log('[World] failed to start aiWorker', e.message || e)
-		}
+		// this.pendingAI = []
+		// try {
+		// 	this.aiWorker = new Worker(new URL('./workers/ai-worker.js', import.meta.url))
+		// 	this.aiWorker.on('message', (msg) => {
+		// 		const { timestamp, actions, error } = msg || {}
+		// 		if (error) console.log('[World] aiWorker error:', error)
+		// 		if (!actions || actions.length === 0) return
+		// 		// apply actions on main thread
+		// 		for (const a of actions) {
+		// 			try {
+		// 				// find entity by gid in maps
+		// 				for (const map of this.maps) {
+		// 					const ent = map.entities.find(e => e.gid === a.gid)
+		// 					if (!ent) continue
+		// 					if (a.action === 'move' && typeof a.dir === 'number') {
+		// 						ent.control.move(a.dir, timestamp)
+		// 					} else if (a.action === 'attack' && a.targetGid) {
+		// 						const target = map.entities.find(e => e.gid === a.targetGid)
+		// 						if (target) {
+		// 							ent.control.follow(target, timestamp)
+		// 							ent.control.attack(target, timestamp)
+		// 						}
+		// 					}
+		// 				}
+		// 			} catch (/** @type {*} */e) {
+		// 				console.log('[World] apply AI action error', e.message || e)
+		// 			}
+		// 		}
+		// 	})
+		// } catch (/** @type {*} */e) {
+		// 	console.log('[World] failed to start aiWorker', e.message || e)
+		// }
 
 		// graceful shutdown
 		// This was moved to server.js instead and is handled there with admin commands. See: setupAdminInterface(world)
@@ -151,7 +153,7 @@ export class World {
 				const deltas = computeMapDeltas(map)
 				this.mapDeltaCache.set(key, { ts: timestamp, deltas })
 				return deltas
-			} catch (e) {
+			} catch (/** @type {*} */e) {
 				console.log('[World] computeMapDeltas error', e.message || e)
 				return []
 			}
@@ -181,7 +183,7 @@ export class World {
 						try {
 							await DB.player.sync(player) // returns={id:number}
 							await DB.inventory.sync(player)
-						} catch (e) {
+						} catch (/** @type {*} */e) {
 							console.error(`Failed saving ${player.name}:`, e.message || e);
 						} finally {
 							// terminate client connection
@@ -201,7 +203,7 @@ export class World {
 			try {
 				const res = await DB.account.logoutAll(false)
 				console.log(`[World (debug)] ${res.changes} accounts logged out.`)
-			} catch (e) {
+			} catch (/** @type {*} */e) {
 				console.log(`[World (debug)] logoutAll error:`, e.message || e)
 			}
 
@@ -214,7 +216,7 @@ export class World {
 
 			// process.exit(0)
 			return 0
-		} catch (e) {
+		} catch (/** @type {*} */e) {
 			// FIXME, database client connection is closed too soon
 			// it will throw Error('Not connected')
 			console.log('[World] SIGINT signal received. Close all connections and exit. Error:', e.message)
@@ -313,7 +315,7 @@ export class World {
 						// await here for a brief moment to save player data
 						await new Promise(resolve => setTimeout(resolve, 3000)); // 3s should be enough
 					}
-				} catch (e) {
+				} catch (/** @type {*} */e) {
 					console.log('[World] notify existing player error', e.message || e)
 				}
 			}
@@ -332,16 +334,18 @@ export class World {
 					speed: 20,
 					hpRecovery: 0,
 				})
-				player.control = new EntityControl(player, this, ws)
+				const map = await this.loadMap(player.lastMap || 1) // Lobby town
+				player.control = new EntityControl(player, this, ws, map)
 				console.log(`[World] Test player "${player.name}" connection established.`)
 				ws.send(sendPlayer(player))
-				const map = await this.changeMap(player, player.lastMap || 1, player.lastX || -1, player.lastY || -1)
+				// const map = await this.changeMap(player, player.lastMap || 1, player.lastX || -1, player.lastY || -1)
+				await addEntityToMap(map, player, player.lastX || -1, player.lastY || -1)
 				ws.send(sendChat('default', 'Server', player.name, `Welcome to the test server, ${player.name}! You are in "${map?.name || 'unknown'}".`))
 			} else {
 				await createPlayerEntity(this, ws, account)
 			}
-		} catch (err) {
-			console.log('[World] Error', err.message, err.code || '')
+		} catch (/** @type {*} */e) {
+			console.log('[World] Error', e.message, e.code || '')
 			ws.close(4401, 'Invalid credentials')
 		}
 	}
@@ -360,11 +364,12 @@ export class World {
 				}
 			}
 		}
+		// TODO
 		// process pending AI entities: send to worker for processing
-		if (this.aiWorker && this.pendingAI && this.pendingAI.length > 0) {
-			const batch = this.pendingAI.splice(0, this.pendingAI.length)
-			this.aiWorker.postMessage({ timestamp, entities: batch })
-		}
+		// if (this.aiWorker && this.pendingAI && this.pendingAI.length > 0) {
+		// 	const batch = this.pendingAI.splice(0, this.pendingAI.length)
+		// 	this.aiWorker.postMessage({ timestamp, entities: batch })
+		// }
 	}
 
 	/**
@@ -376,7 +381,7 @@ export class World {
 		for (const map of this.maps) {
 			for (let entity of map.entities) {
 				// Entity with a socket is also Player
-				if (entity.type === TYPE.PLAYER && entity.control.socket.readyState === WebSocket.OPEN) {
+				if (entity.type === TYPE.PLAYER && entity.control.socket && entity.control.socket.readyState === WebSocket.OPEN) {
 					entity.control.socket.send(data, { binary: isBinary });
 				}
 			}
@@ -392,7 +397,7 @@ export class World {
 	broadcastMap(map, data, isBinary = false) {
 		for (let entity of map.entities) {
 			// Entity with a socket is also Player
-			if (entity.type === TYPE.PLAYER && entity.control.socket.readyState === WebSocket.OPEN) {
+			if (entity.type === TYPE.PLAYER && entity.control.socket && entity.control.socket.readyState === WebSocket.OPEN) {
 				entity.control.socket.send(data, { binary: isBinary });
 			}
 		}
@@ -457,7 +462,7 @@ export class World {
 			// map = new WorldMap(this, MAPS.find(m => m.name === mapName) || { name: mapName })
 			// this.maps.push(map)
 			console.log(`[World] load map '${mapId}' not found.`)
-			return
+			throw new Error(`[World] loadMap map ${mapId} not found.`)
 		}
 		// load any map assets async
 		if (!map.isLoaded) {

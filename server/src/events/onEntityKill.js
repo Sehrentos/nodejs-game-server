@@ -99,9 +99,10 @@ export function onEntityKill(killer, killed) {
 			}
 
 			// send received items packet
+			if (!killer.control.socket) return
 			killer.control.socket.send(sendItemsReceived(rewardItems))
 			killer.control.socket.send(sendPlayer(killer, "baseExp", "jobExp", "level", "jobLevel", "inventory"))
-		} else {
+		} else if (killer.control.socket) {
 			// console.log(`[Event.onEntityKill] no items dropped by "${killed.name}" (gid: ${killed.gid})`)
 			killer.control.socket.send(sendPlayer(killer, "baseExp", "jobExp", "level", "jobLevel"))
 		}

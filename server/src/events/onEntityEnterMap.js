@@ -1,3 +1,4 @@
+import { type } from "os";
 import { COOLDOWN_PORTAL_USE } from "../../../shared/Constants.js";
 import { TYPE } from "../../../shared/enum/Entity.js";
 import { sendMap, sendMapNewEntity } from "./sendMap.js";
@@ -13,6 +14,7 @@ import { sendPlayer } from "./sendPlayer.js";
 export default async function onEntityEnterMap(entity, map, oldMap) {
 	try {
 		const ctrl = entity.control;
+		if (!ctrl.socket) return
 
 		console.log(`[Event.onEntityEnterMap] id:${entity.id} "${entity.name}" enter map: "${map.name}" from "${oldMap?.name ?? ''}"`)
 
@@ -33,13 +35,13 @@ export default async function onEntityEnterMap(entity, map, oldMap) {
 		// notify other players about the player entering the map
 		const entityPets = map.entities.filter(e => e.type === TYPE.PET && e.owner.gid === entity.gid)
 		for (let other of map.entities) {
-			if (other.type === TYPE.PLAYER && other.gid !== entity.gid) {
+			if (other.type === TYPE.PLAYER && other.gid !== entity.gid && other.control.socket) {
 				other.control.socket.send(sendMapNewEntity(entity, ...entityPets))
 			}
 		}
 		return true
 
-	} catch (ex) {
+	} catch (/** @type {any} */ex) {
 		console.error(`[Event.onEntityEnterMap] id:${entity.id} "${entity.name}" enter map error:`, ex.message || ex || '[no-code]');
 		return false
 	}

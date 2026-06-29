@@ -52,7 +52,7 @@ reader.pragma('synchronous = NORMAL');
 
 // Setup the "Write Worker" (Background Thread)
 const writer = new Worker(path.resolve(__dirname, 'IPCDBWorker.js'));
-
+//@ts-ignore Worker has .on method
 writer.on('message', ({ id, status, data, error }) => {
 	// console.log('Worker message:', id, status, data, error);
 	const promise = pendingRequests.get(id);
@@ -73,7 +73,8 @@ const server = net.createServer((socket) => {
 		const lines = buffer.split('\n');
 
 		// Keep the last partial line in the buffer
-		buffer = lines.pop();
+		const lastLine = lines.pop();
+		if (lastLine) buffer = lastLine;
 
 		for (const line of lines) {
 			if (!line.trim()) continue;
@@ -85,6 +86,7 @@ const server = net.createServer((socket) => {
 	console.log(`DB IPC server listening on ${socketPath}`);
 });
 
+//@ts-ignore server has .on method
 server.on('connection', () => {
 	console.log('🆗 (server) connection open');
 })
@@ -126,12 +128,12 @@ async function processRequest(socket, line) {
 			// Send response
 			response = { id: query.id, result };
 			socket.write(JSON.stringify(response) + '\n');
-		} catch (err) {
-			response = { id: query.id, error: err.message }
+		} catch (/** @type {any} */err) {
+			response = { id: query.id, error: err.message || err }
 			socket.write(JSON.stringify(response) + '\n');
 		}
-	} catch (err) {
-		response = { id: 'JSON.parse', error: err.message }
+	} catch (/** @type {any} */err) {
+		response = { id: 'JSON.parse', error: err.message || err }
 		socket.write(JSON.stringify(response) + '\n');
 	}
 }

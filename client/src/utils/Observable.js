@@ -2,23 +2,21 @@
  * @callback UnsubscribeFunction
  * @returns {void}
  */
-
 /**
- * @template T The type of the value held by the Observable.
- * @typedef {(newValue?: T, oldValue?: T, observer?: ObserverCallback<T>, thisArg?: Observable<T>) => void} ObserverCallback
+ * Callback function invoked when an observable's value changes.
+ * @typedef {(newValue: T, oldValue: T, observer: ObserverCallback<T>, thisArg: Observable) => void} ObserverCallback
+ * @template T The type of the Observable's value for this specific callback instance.
  */
-
 /**
- * @class
- * An observable value that can be updated and observed.
+ * An observable value with a list of observers (subscribers).
  *
  * @template T
  */
-export default class Observable {
+export class Observable {
 	/**
 	 * Create an Observable instance with the given initial value.
-	 * @param {T} initValue - initial value of the observable.
-	 * @param {ObserverCallback<T>[]} initObservers - optional. initial observers
+	 * @param {T} initValue Initial value of the observable.
+	 * @param {ObserverCallback<T>[]} initObservers optional. Initial observers/subscribers of the observable.
 	 */
 	constructor(initValue, ...initObservers) {
 		/**
@@ -27,14 +25,12 @@ export default class Observable {
 		 * @type {T}
 		 */
 		this.value = initValue;
-
 		/**
 		 * The list of observers.
 		 * @type {ObserverCallback<T>[]}
 		 */
 		this.observers = [...initObservers];
 	}
-
 	/**
 	 * Add an observer to the list of observers.
 	 * @param {ObserverCallback<T>} observer The function to be called when the observable's value changes.
@@ -43,10 +39,9 @@ export default class Observable {
 	 */
 	subscribe(observer, runAfterSet = false) {
 		this.observers.push(observer);
-		if (runAfterSet) observer(this.value, this.value, observer, this);
+		if (runAfterSet) queueMicrotask(() => observer(this.value, this.value, observer, this));
 		return () => this.unsubscribe(observer);
 	}
-
 	/**
 	 * Remove an observer from the list of observers.
 	 * @param {ObserverCallback<T>} observer The function to be removed.
@@ -55,7 +50,6 @@ export default class Observable {
 	unsubscribe(observer) {
 		this.observers = this.observers.filter((obs) => obs !== observer);
 	}
-
 	/**
 	 * Remove all observers from the list of observers.
 	 * @returns {void}
@@ -63,15 +57,24 @@ export default class Observable {
 	unsubscribeAll() {
 		this.observers = [];
 	}
-
 	/**
-	 * Set the new value to the Observable and notify all observers.
+	 * Update the value of the Observable.
 	 * If the argument is a function, it's called with the current value as argument.
 	 * If the argument is not a function, the value is simply updated to the given value.
 	 *
-	 * @param {((newValue: T) => T) | T} [updater] The value or a function to update the value with.
+	 * @param {((currentValue: T) => T) | T} updater The value or a function to update the value with.
+	 * @example
+	 * const observable = new Observable(0);
+	 * observable.subscribe((value) => console.log(value));
+	 * observable.update(1); // logs 1
+	 * observable.update((value) => value + 1); // logs 2
+	 * @example
+	 * const observable = new Observable([1,2,3]);
+	 * observable.subscribe((value) => console.log(value));
+	 * observable.update((value) => [...value, 4]); // logs [1,2,3,4]
+	 * observable.update([5,6,7]); // logs [5,6,7]
 	 */
-	set(updater) {
+	update(updater) {
 		let oldValue = this.value;
 		if (typeof updater === 'function') {
 			// @ts-ignore function type is checked
@@ -81,4 +84,13 @@ export default class Observable {
 		}
 		this.observers.forEach((observer) => observer(this.value, oldValue, observer, this));
 	}
+	/**
+	 * Notify all observers with the current value.
+	 * @returns {void}
+	 */
+	notify() {
+		this.observers.forEach((observer) => observer(this.value, this.value, observer, this));
+	}
 }
+
+export default Observable

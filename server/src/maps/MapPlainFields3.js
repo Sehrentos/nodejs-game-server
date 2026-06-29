@@ -56,8 +56,9 @@ export default class MapPlainFields3 extends WorldMap {
 		]
 		// add controllers and game ids
 		this.entities.forEach((entity) => {
+			if (!this.world) return
 			entity.gid = createGameId()
-			entity.control = new EntityControl(entity, this.world, null, this)
+			entity.control = new EntityControl(entity, this.world, undefined, this)
 		})
 
 		console.log(`[${this.constructor.name}] "${this.name}" is created with ${this.entities.length} entities.`)

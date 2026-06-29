@@ -5,10 +5,13 @@
 	"version": "1.0.0",
 	"description": "The client side of the game",
 	"scripts": {
-		"test": "echo \"Error: no test specified\" && exit 1",
+		"test": "webpack --config webpack.test.app.js",
+		"test:app": "webpack --config webpack.test.app.js --watch",
+		"test:sprite": "webpack --config webpack.test.sprite.js --watch",
 		"start": "webpack",
 		"build": "webpack",
-		"watch": "webpack --watch"
+		"watch": "webpack --watch",
+		"dev-server": "dev-server --port=3000 --host=localhost --path=./dist:/ --path=../assets:/assets"
 	},
 	"keywords": [],
 	"author": "Niko H.",

@@ -37,6 +37,7 @@ export default class SkillControl {
 	heal(timestamp) {
 		const target = this.entity
 		const socket = target.control.socket
+		if (!socket) return
 
 		// target must be alive and not full hp
 		if (target.hp <= 0 && target.hp >= target.hpMax) {
@@ -63,6 +64,7 @@ export default class SkillControl {
 		const attacker = this.entity
 		const socket = attacker.control.socket
 		const attacking = attacker.control._attacking
+		if (!socket) return
 
 		if (attacking == null) {
 			socket.send(sendSkillUse(SKILL_ID.STRIKE, attacker.gid, NO_GID, SKILL_STATE.NO_TARGET))
@@ -96,13 +98,14 @@ export default class SkillControl {
 		const tamer = this.entity
 		const socket = tamer.control.socket
 		const taming = tamer.control._follow || tamer.control._attacking
+		if (!socket) return
 
 		if (taming == null) {
 			socket.send(sendSkillUse(SKILL_ID.TAME, tamer.gid, NO_GID, SKILL_STATE.NO_TARGET))
 			return
 		}
 		// must be monster type
-		if (taming.type !== TYPE.MONSTER) {
+		if (taming.type !== TYPE.MONSTER || !taming.id) {
 			socket.send(sendSkillUse(SKILL_ID.TAME, tamer.gid, taming.gid, SKILL_STATE.INVALID_TARGET))
 			return
 		}

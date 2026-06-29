@@ -28,7 +28,7 @@ export default class KeyControl {
 
 	/** @param {KeyboardEvent} e  */
 	onKeydown(e) {
-		if (this.state.player.value == null || this.state.map.value == null) return false
+		if (!this.state.player.value.name || !this.state.map.value.name) return false
 		// @ts-ignore exclude keydown event while in any input element
 		if ((e.target?.tagName ?? "") === "INPUT") return false
 
@@ -44,14 +44,13 @@ export default class KeyControl {
 
 		// handle skill use
 		if (KeyControl.KEYS_SKILL.includes(e.code)) {
-			// TODO use Events.emit("ui-skill-use", { source: "KeyControl", key: e.code });
 			this.handleSkill(e.code)
 			return true;
 		}
 
 		// Exit game UI
 		if (e.code === "Escape") {
-			Events.emit("ui-exit-game-toggle", { source: "KeyControl", key: e.code });
+			Events.emit("ui-exit-game-toggle");
 			return true;
 		}
 
@@ -60,20 +59,22 @@ export default class KeyControl {
 		// C to toggle accordion open/close
 		if (e.code === "KeyC") {
 			if (e.altKey) {
-				// Events.emit("ui-character-toggle", { source: "KeyControl", key: e.code });
-				Events.emit("toggle", { id: "character" });
+				Events.emit("ui-character-toggle");
 				return true;
 			}
-			Events.emit("ui-accordion-toggle", { id: "character", source: "KeyControl", key: e.code });
+			Events.emit("ui-accordion-toggle", { id: "character" });
 			return true;
 		}
 
 		// Toggle inventory UI
 		if (e.code === "KeyI") {
-			//Events.emit("ui-inventory-toggle", { source: "KeyControl", key: e.code });
-			// this.state.ui.get("inventory").toggle() // TEST
-			Events.emit("toggle", { id: "inventory" });
+			Events.emit("ui-inventory-toggle");
 			return true;
+		}
+
+		// Toggle skill tree
+		if (e.code === "KeyT") {
+			Events.emit("ui-skill-tree-toggle");
 		}
 
 		return false;

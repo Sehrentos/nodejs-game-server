@@ -19,7 +19,7 @@ export default function onEntityPacketPong(entity, data, timestamp) {
 
 		//console.log(`[Event.onEntityPacketPong] ${entity.gid} latency:`, entity.latency);
 
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`[Event.onEntityPacketPong] ${entity.gid} error:`, ex.message || ex || '[no-code]');
 	}
 }

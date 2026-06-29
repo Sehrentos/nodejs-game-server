@@ -11,7 +11,7 @@ export default function onEntitySkill(entity, data, timestamp) {
 	const ctrl = entity.control
 
 	// check if data is valid
-	if (data == null || data.type !== 'skill' && typeof data.id !== "number") {
+	if (!ctrl.socket || data == null || data.type !== 'skill' && typeof data.id !== "number") {
 		return
 	}
 

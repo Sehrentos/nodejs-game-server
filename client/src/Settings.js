@@ -11,7 +11,7 @@ export const DEBUG = true
 export const FPS_LIMIT = 60
 
 /** @type {string} - WebSocket address */
-export const SOCKET_URL = process.env.WS_URL || `${isSecure ? "wss" : "ws"}://127.0.0.1:3000/world`
+export const SOCKET_URL = process.env['WS_URL'] || `${isSecure ? "wss" : "ws"}://127.0.0.1:3000/world`
 
 /** @type {string} - Font family */
 export const FONT_FAMILY = "Arial"

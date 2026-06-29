@@ -65,15 +65,15 @@ export class IPCDBClient {
 			this.socket = net.createConnection(socketPath, () => {
 				this.isConnected = true;
 				console.log('🆗 (client) connection open');
-				resolve();
+				resolve(true);
 			});
 			this.socket.setKeepAlive(true, 30000);
 
 			this.socket.on('data', (chunk) => {
 				this.buffer += chunk.toString();
 				const lines = this.buffer.split('\n');
-				this.buffer = lines.pop(); // Handle partial lines
-
+				const lastLine = lines.pop(); // Handle partial lines
+				if (lastLine) this.buffer = lastLine;
 				for (const line of lines) {
 					if (!line.trim()) continue;
 					this._handleResponse(line);
@@ -135,7 +135,7 @@ export class IPCDBClient {
 
 	async _waitForDrain() {
 		return new Promise((resolve) => {
-			this.socket.once('drain', resolve);
+			this.socket?.once('drain', resolve);
 		});
 	}
 

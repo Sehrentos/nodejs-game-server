@@ -16,7 +16,7 @@ export default function onEntityUpdateNPC(npc, timestamp) {
 			return moveEntitiesAroundNPC(npc, Math.round(npc.range / 2), timestamp)
 		}
 
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`[Event.onEntityUpdateNPC] ${npc.gid} error:`, ex.message || ex || '[no-code]');
 	}
 }

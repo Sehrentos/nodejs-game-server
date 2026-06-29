@@ -6,8 +6,8 @@
 	"description": "The server side of the game",
 	"scripts": {
 		"test": "echo \"Error: no test specified\" && exit 1",
-		"start": "node --env-file=./.env index.js",
 		"test.db": "node --env-file=./.env src/database/IPCDBClient.test.js",
+		"start": "node --env-file=./.env index.js",
 		"start.db": "node --env-file=./.env src/database/IPCDBServer.js",
 		"shutdown": "node tools/admin.js SHUTDOWN",
 		"signout": "node tools/admin.js SINGOUT"

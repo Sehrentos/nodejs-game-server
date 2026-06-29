@@ -29,7 +29,7 @@ export default function onEntityUpdatePortal(portal, timestamp) {
 			}
 		}
 
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`[Event.onEntityUpdatePortal] ${portal.gid} error:`, ex.message || ex || '[no-code]');
 	}
 }

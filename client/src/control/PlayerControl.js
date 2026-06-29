@@ -85,25 +85,25 @@ export default class PlayerControl {
 
 		// 1. priority - Monster (alive)
 		const mobs = entities.filter(e => e.type === TYPE.MONSTER && e.hp > 0)
-		if (mobs.length) {
+		if (mobs.length && mobs[0]) {
 			return this.touch(player, mobs[0], timestamp)
 		}
 
 		// 2. priority - NPC
 		const npcs = entities.filter(e => e.type === TYPE.NPC)
-		if (npcs.length) {
+		if (npcs.length && npcs[0]) {
 			return this.touch(player, npcs[0], timestamp)
 		}
 
 		// 3. priority - Player
 		const players = entities.filter(e => e.type === TYPE.PLAYER)
-		if (players.length) {
+		if (players.length && players[0]) {
 			return this.touch(player, players[0], timestamp)
 		}
 
 		// 4. priority - PORTAL
 		const portals = entities.filter(e => e.type === TYPE.PORTAL)
-		if (portals.length) {
+		if (portals.length && portals[0]) {
 			return this.touch(player, portals[0], timestamp)
 		}
 
@@ -135,7 +135,7 @@ export default class PlayerControl {
 
 			case TYPE.PLAYER:
 				// player interaction
-				if (this.map.isPVP) {
+				if (this.map?.isPVP) {
 					this.attack(entity, timestamp)
 				}
 				break;
@@ -207,6 +207,7 @@ export default class PlayerControl {
 	 */
 	move(dir, timestamp) {
 		const entity = this.entity
+		if (!entity || !this.map) return
 		if (!entity.isMoveable) return // can't move
 		if (entity.hp <= 0) return // must be alive
 
@@ -315,7 +316,7 @@ export default class PlayerControl {
 	follow(entity, timestamp) {
 		const player = this.entity
 		this.stopMoveTo()
-		if (entity == null) return this.stopFollow()
+		if (entity == null || player == null) return this.stopFollow()
 		if (!player.isMoveable) return this.stopFollow() // can't move
 		if (player.hp <= 0) return this.stopFollow() // must be alive
 		if (entity.hp <= 0) return this.stopFollow() // target must be alive
@@ -361,7 +362,7 @@ export default class PlayerControl {
 		if (entity.hp <= 0) return // must be alive
 		if (entity.type === TYPE.NPC) return // NPC can't be attacked
 		if (entity.type === TYPE.PORTAL) return // PORTAL can't be attacked
-		if (player.type === TYPE.PLAYER && entity.type === TYPE.PLAYER && !map.isPVP) return // PLAYER can attack in PVP map only
+		if (player.type === TYPE.PLAYER && entity.type === TYPE.PLAYER && !map?.isPVP) return // PLAYER can attack in PVP map only
 
 		this.stopMoveTo()
 

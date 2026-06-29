@@ -1,5 +1,3 @@
-import { Entity } from "../../../shared/models/Entity.js";
-
 /**
  * Handles player update received from the server.
  *
@@ -12,11 +10,6 @@ import { Entity } from "../../../shared/models/Entity.js";
  */
 export function onUpdatePlayer(socket, data) {
 	const state = socket.state
-	// update player state or merge existing data
-	if (state.player.value instanceof Entity) {
-		state.player.set((player) => Object.assign(player, data.player));
-		return
-	}
-	// instantiate the player entity
-	state.player.set(new Entity(data.player));
+	// update player state
+	state.player.update((player) => Object.assign(player, data.player));
 }

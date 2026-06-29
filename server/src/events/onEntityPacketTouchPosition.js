@@ -73,6 +73,7 @@ export default function onEntityPacketTouchPosition(player, json, timestamp) {
  */
 function touch(player, entity, timestamp) {
 	const ctrl = player.control
+	if (!ctrl.socket) return
 	const inRange = inRangeOfEntity(player, entity)
 
 	switch (entity.type) {

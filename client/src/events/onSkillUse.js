@@ -1,6 +1,5 @@
 import { SKILL_ID, SKILL_STATE } from "../../../shared/enum/Skill.js";
 import { SKILL, STATE } from "../../../shared/data/SKILL.js";
-import { Entity } from "../../../shared/models/Entity.js";
 import Events from "../Events.js";
 
 /**
@@ -14,10 +13,11 @@ export function onSkillUse(socket, data) {
 	console.log("Received skill use (from server):", data);
 
 	// check player state
-	if (!(state.player.value instanceof Entity)) return;
+	if (!state.player.value.name) return;
 
 	// parse readable message from the skill use packet
 	const skill = SKILL[data.id] || SKILL[SKILL_ID.NONE];
+	if (!skill) return console.error(`Unknown skill id: ${data.id}`);
 	const _state = STATE[data.state] || STATE[SKILL_STATE.NONE];
 	const message = `Skill (${skill.name}) use ${_state}!`;
 
@@ -31,9 +31,7 @@ export function onSkillUse(socket, data) {
 		message,
 		timestamp: Date.now(),
 	};
-	// Events.emit("ui-chat", chatParams);
-	// update chat state
-	state.chat.set((current) => ([...current, chatParams]))
+	state.chat.update((current) => ([...current, chatParams]))
 	// update skill bar state
-	Events.emit("ui-skill-bar", data);
+	Events.emit("ui-skillbar-skill-use", data);
 }

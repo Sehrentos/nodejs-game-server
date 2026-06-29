@@ -1,9 +1,9 @@
 // Image utilities
 
-/** @type {HTMLCanvasElement} */
-let canvasCache;
-/** @type {CanvasRenderingContext2D} */
-let ctxCache;
+/** @type {HTMLCanvasElement|null} */
+let canvasCache = null;
+/** @type {CanvasRenderingContext2D|null} */
+let ctxCache = null;
 
 /**
  * Helper to convert image color to transparent e.g. purple (255,0,255).
@@ -21,6 +21,7 @@ export function addImageTransparency(img, red = 255, green = 0, blue = 255) {
 	canvas.width = img.width || img.clientWidth
 	canvas.height = img.height || img.clientHeight
 	const ctx = ctxCache || canvas.getContext('2d', { willReadFrequently: true })
+	if (!ctx) return console.error('Failed to get canvas context');
 	ctx.drawImage(img, 0, 0);
 	let imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
 	// iterate over all pixels

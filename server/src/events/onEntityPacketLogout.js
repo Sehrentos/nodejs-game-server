@@ -1,3 +1,5 @@
+import DB from '../database/index.js';
+
 /**
  * Handles the "ping" packet sent by the client.
  *
@@ -10,6 +12,7 @@
 export default async function onEntityPacketLogout(entity, data, timestamp) {
 	try {
 		const ctrl = entity.control;
+		if (!ctrl.socket || !entity.aid) return
 
 		// save player state
 		// Note: player save handler is the World.onClientClose
@@ -17,12 +20,12 @@ export default async function onEntityPacketLogout(entity, data, timestamp) {
 		// console.log(`[World] logout player (id:${entity.id}) "${entity.name}" is ${affectedRows > 0 ? 'saved' : 'not saved'}.`);
 
 		// remove JWT token from database, since this is logout request
-		await ctrl.world.db.account.logout(entity.aid, true);
+		await DB.account.logout(entity.aid, true);
 
 		// disconnect
-		entity.control.socket.close();
+		ctrl.socket.close();
 
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`[Event.onEntityPacketLogout] ${entity.gid} logout error:`, ex.message || ex || '[no-code]');
 	}
 }

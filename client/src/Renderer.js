@@ -1,5 +1,5 @@
 import * as Settings from "./Settings.js"
-import { DIR, TYPE } from "../../shared/enum/Entity.js"
+import { DIR, TYPE, SIZE } from "../../shared/enum/Entity.js"
 import SPRITES from "./sprites/Sprites.js"
 import { getNPCById } from "../../shared/data/NPCS.js"
 import { getMobById } from "../../shared/data/MOBS.js";
@@ -19,26 +19,26 @@ export default class Renderer {
 	/**
 	 * Initializes the renderer with the given canvas element.
 	 *
+	 * @param {HTMLCanvasElement} canvas - The canvas element to render to.
 	 * @param {import("./State.js").State} state
 	 *
-	 * @prop {HTMLCanvasElement} canvas - The canvas element to render to.
 	 * @prop {CanvasRenderingContext2D} ctx - The 2D rendering context of the canvas.
 	 * @prop {number|null} frame - The current frame number, or null if the animation is stopped.
 	 * @prop {boolean} stop - Whether the animation is stopped.
 	 */
-	constructor(state) {
+	constructor(canvas, state) {
+		/**
+		 * @type {HTMLCanvasElement}
+		 */
+		this.canvas = canvas
+
 		/** @type {import("./State.js").State} */
 		this.state = state
 
 		/**
-		 * @type {HTMLCanvasElement}
+		 * @type {CanvasRenderingContext2D|null}
 		 */
-		this.canvas = state.canvas
-
-		/**
-		 * @type {CanvasRenderingContext2D}
-		 */
-		this.ctx = this.canvas.getContext("2d")
+		this.ctx = canvas.getContext("2d")
 
 		/**
 		 * @type {boolean}
@@ -101,15 +101,13 @@ export default class Renderer {
 		this._lastFrameTimestamp = timestamp
 
 		// #region drawing
-		if (this.state.map.value != null && this.state.player.value != null) {
+		if (this.state.map.value.name && this.state.player.value.name) {
 			// client-side predictions
 			this.state.playerControl?.onTick(timestamp)
 			// normal rendering
 			this.drawCamera(this.state.player.value)
-			if (this.state.map.value != null) {
-				this.drawMapLayout(this.state.map.value)
-				this.drawMapEntities(this.state.map.value)
-			}
+			this.drawMapLayout(this.state.map.value)
+			this.drawMapEntities(this.state.map.value)
 		}
 		// #endregion
 
@@ -125,6 +123,7 @@ export default class Renderer {
 	drawCamera(player) {
 		const cvs = this.canvas
 		const ctx = this.ctx
+		if (!cvs || !ctx) return
 
 		// World boundaries
 		// this.minX = -cvs.width
@@ -159,6 +158,7 @@ export default class Renderer {
 	 * @param {import("../../shared/models/WorldMap.js").WorldMap} map - The map to draw, including its dimensions.
 	 */
 	drawMapLayout(map) {
+		if (!this.ctx) return
 		// draw map by sprite
 		const spriteId = map.spriteId || map.id
 		const sprite = SPRITES[spriteId]
@@ -172,9 +172,10 @@ export default class Renderer {
 	/**
 	 * Draws all entities on the map.
 	 *
-	 * @param {import("../../shared/models/WorldMap.js").TWorldMapProps} map - The map to draw.
+	 * @param {import("../../shared/models/WorldMap.js").WorldMap} map - The map to draw.
 	 */
 	drawMapEntities(map) {
+		if (!this.ctx) return
 		if (map.entities.length == 0) return;
 
 		for (const entity of map.entities) {
@@ -194,7 +195,7 @@ export default class Renderer {
 				this.drawEntityMonster(entity);
 			} else {
 				// unknown entity type
-				Renderer.drawCircle(this.ctx, "purple", entity.lastX, entity.lastY, entity.size / 2);
+				Renderer.drawCircle(this.ctx, "purple", entity.lastX, entity.lastY, (entity.size || SIZE.MEDIUM) / 2);
 				Renderer.drawEntityFacingDirection(this.ctx, entity, 4, "white");
 				Renderer.drawEntityName(this.ctx, entity, "purple", false);
 				console.warn(`[WARN]: Unknown entity type: ${entity.type}`, entity);
@@ -208,13 +209,14 @@ export default class Renderer {
 	 */
 	drawEntityNPC(entity) {
 		const spriteId = entity.spriteId || entity.id
+		if (!this.ctx || !spriteId || !entity.id) return
 		const sprite = SPRITES[spriteId]
 		const npc = getNPCById(entity.id)
 		if (sprite && npc) {
 			const npcData = new Entity({ ...npc, ...entity }) // merge entity data (status, etc)
 			Renderer.drawEntitySprite(sprite, this.ctx, npcData, 0);
 		} else {
-			Renderer.drawCircle(this.ctx, "black", entity.lastX, entity.lastY, entity.size / 2);
+			Renderer.drawCircle(this.ctx, "black", entity.lastX || 0, entity.lastY || 0, (entity.size || SIZE.MEDIUM) / 2);
 			Renderer.drawEntityFacingDirection(this.ctx, entity, 4, "white");
 			Renderer.drawEntityName(this.ctx, entity, "white", false);
 		}
@@ -225,10 +227,11 @@ export default class Renderer {
 	 * @param {import("../../shared/models/Entity.js").TEntityProps} entity - The warp portal entity to draw.
 	 */
 	drawEntityPortal(entity) {
+		if (!this.ctx) return
 		// Portal range
 		// TODO portal default entity data (server side)
-		Renderer.drawCircle(this.ctx, "#0000ff91", entity.lastX, entity.lastY, entity.range);
-		Renderer.drawCircle(this.ctx, "blue", entity.lastX, entity.lastY, entity.size / 2);
+		Renderer.drawCircle(this.ctx, "#0000ff91", entity.lastX || 0, entity.lastY || 0, entity.range || 0);
+		Renderer.drawCircle(this.ctx, "blue", entity.lastX || 0, entity.lastY || 0, (entity.size || SIZE.MEDIUM) / 2);
 	}
 
 	/**
@@ -236,10 +239,10 @@ export default class Renderer {
 	 * @param {import("../../shared/models/Entity.js").TEntityProps} entity - The monster entity to draw.
 	 */
 	drawEntityMonster(entity) {
-		// dont draw, when entity is dead
-		if (entity.hp <= 0) return;
+		if (!this.ctx) return
 		// draw entity by sprite, if available. fallback to id
 		const spriteId = entity.spriteId || entity.id
+		if (!spriteId || !entity.hp || !entity.id) return
 		const sprite = SPRITES[spriteId]
 		const mob = getMobById(entity.id)
 		if (sprite && mob) {
@@ -253,8 +256,8 @@ export default class Renderer {
 				default: Renderer.drawEntitySprite(sprite, this.ctx, mobData, 0); break; // front
 			}
 		} else {
-			Renderer.drawCircle(this.ctx, "red", entity.lastX, entity.lastY, entity.size / 2);
-			Renderer.drawEntityFacingDirection(this.ctx, entity, entity.range, "black");
+			Renderer.drawCircle(this.ctx, "red", entity.lastX || 0, entity.lastY || 0, (entity.size || SIZE.MEDIUM) / 2);
+			Renderer.drawEntityFacingDirection(this.ctx, entity || 0, entity.range || 0, "black");
 			Renderer.drawEntityName(this.ctx, entity, "red", true);
 		}
 	}
@@ -264,6 +267,7 @@ export default class Renderer {
 	 * @param {import("../../shared/models/Entity.js").Entity} entity - The player entity to draw.
 	 */
 	drawEntityPlayer(entity) {
+		if (!this.ctx) return
 		// draw player by sprite, if available. fallback to id 1
 		const spriteId = entity.spriteId || 1
 		const sprite = SPRITES[spriteId]
@@ -280,9 +284,9 @@ export default class Renderer {
 		} else {
 			// fallback
 			// draw current player's melee attack radius
-			Renderer.drawCircle(this.ctx, "#2d2d2d57", entity.lastX - ((entity.range / 2) - entity.size), entity.lastY - ((entity.range / 2) - entity.size), entity.range);
+			Renderer.drawCircle(this.ctx, "#2d2d2d57", entity.lastX - ((entity.range / 2) - (entity.size || SIZE.MEDIUM)), entity.lastY - ((entity.range / 2) - (entity.size || SIZE.MEDIUM)), entity.range);
 			Renderer.drawEntityFacingDirection(this.ctx, entity, entity.range, "black");
-			Renderer.drawCircle(this.ctx, "black", entity.lastX, entity.lastY, entity.size / 2);
+			Renderer.drawCircle(this.ctx, "black", entity.lastX, entity.lastY, (entity.size || SIZE.MEDIUM) / 2);
 			Renderer.drawEntityName(this.ctx, entity, "white", true);
 		}
 	}
@@ -409,7 +413,9 @@ export default class Renderer {
 	static drawEntitySprite(sprite, ctx, entity, frame) {
 		// default frame to 0
 		let frameIndex = (typeof frame === 'number' && frame >= 0) ? frame : 0
-
+		let lastX = entity.lastX || 0
+		let lastY = entity.lastY || 0
+		let size = entity.size || SIZE.MEDIUM
 		// sanity check for frame index
 		if (sprite.frames.length > 0 && frameIndex >= sprite.frames.length) {
 			// fallback to useing the last frame
@@ -427,7 +433,7 @@ export default class Renderer {
 			// draw something to indicate that the sprite is loading
 			ctx.save()
 			ctx.beginPath()
-			ctx.rect(entity.lastX - (entity.size / 2), entity.lastY - (entity.size / 2), entity.size, entity.size)
+			ctx.rect(lastX - (size / 2), lastY - (size / 2), size, size)
 			ctx.fillStyle = "green"
 			ctx.fill()
 			Renderer.drawEntityName(ctx, entity, "white", true);
@@ -440,16 +446,16 @@ export default class Renderer {
 			// draw the full sprite image
 			ctx.drawImage(
 				sprite.image,
-				entity.lastX - (entity.size / 2), // dx
-				entity.lastY - (entity.size / 2), // dy
-				entity.size, // dw
-				entity.size // dh
+				lastX - (size / 2), // dx
+				lastY - (size / 2), // dy
+				size, // dw
+				size // dh
 			)
 		} else {
-			// draw the sprite portion from the image
+			// @ts-ignore draw the sprite portion from the image
 			const [frameWidth, frameHeight, row, column] = sprite.frames[frameIndex]
-			const dx = entity.lastX - (entity.size / 2)
-			const dy = entity.lastY - (entity.size / 2)
+			const dx = lastX - (size / 2)
+			const dy = lastY - (size / 2)
 			ctx.drawImage(
 				sprite.image,
 				column * frameWidth, // sx
@@ -460,8 +466,8 @@ export default class Renderer {
 				dy,
 				// frameWidth, // dw
 				// frameHeight // dh
-				entity.size, // dw
-				entity.size // dh
+				size, // dw
+				size // dh
 			);
 		}
 		// draw the entity name
@@ -495,13 +501,17 @@ export default class Renderer {
 		ctx.beginPath();
 		const marginTop = 4 // add some space between sprite and name
 		let text = entity.name || "Unknown";
+		let lastX = entity.lastX || 0
+		let lastY = entity.lastY || 0
+		let size = entity.size || SIZE.MEDIUM
+
 		if (showHp && entity.type != TYPE.NPC) {
 			text += ` (${entity.hp}/${entity.hpMax})`
 		}
 
 		// calculate the x position to center the text
-		let _x = entity.lastX - (text.length / 2) * (Settings.FONT_SIZE * Settings.FONT_WIDTH_RATIO)
-		let _y = entity.lastY - (entity.size / 2) - marginTop
+		let _x = lastX - (text.length / 2) * (Settings.FONT_SIZE * Settings.FONT_WIDTH_RATIO)
+		let _y = lastY - (size / 2) - marginTop
 		let textWidth = ctx.measureText(text).width
 
 		// draw black background rectangle
@@ -512,7 +522,7 @@ export default class Renderer {
 		ctx.font = `${Settings.FONT_SIZE}px ${Settings.FONT_FAMILY}`;
 		ctx.fillText(text, _x, _y);
 		// optional. autoshink text if it's too long
-		// ctx.fillText(text, _x, _y, entity.size);
+		// ctx.fillText(text, _x, _y, size);
 		ctx.restore();
 	}
 
@@ -526,8 +536,8 @@ export default class Renderer {
 	 * @param {string} color - The color of the line. default: "white"
 	 */
 	static drawEntityFacingDirection(ctx, entity, range = 2, color = "white") {
-		let x = entity.lastX
-		let y = entity.lastY
+		let x = entity.lastX || 0
+		let y = entity.lastY || 0
 		ctx.save();
 		ctx.beginPath();
 		ctx.moveTo(x, y);

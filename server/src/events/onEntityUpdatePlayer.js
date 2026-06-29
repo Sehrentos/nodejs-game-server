@@ -19,6 +19,7 @@ export default function onEntityUpdatePlayer(player, timestamp) {
 	try {
 		const ctrl = player.control
 		const map = ctrl.map
+		if (!ctrl.socket) return
 
 		// TODO Aggregated Updates (Batching):
 		// Core Concept: Multiple updates for different entities are combined into
@@ -94,7 +95,7 @@ export default function onEntityUpdatePlayer(player, timestamp) {
 			ctrl.moveTo(ctrl._moveTo.x, ctrl._moveTo.y, timestamp)
 		}
 
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`[Event.onEntityUpdatePlayer] "${player.name}" error:`, ex.message || ex || '[no-code]');
 	}
 }

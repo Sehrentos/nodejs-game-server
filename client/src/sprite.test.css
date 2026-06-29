@@ -1,0 +1,92 @@
+.ui-grid {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  column-gap: 5px;
+  row-gap: 10px;
+}
+
+.ui-grid * {
+  box-sizing: border-box;
+}
+
+.ui-item {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #dddddd;
+  background-color: #4dd446;
+}
+
+.ui-item img {
+  flex-grow: 1;
+}
+
+.ui-item img {
+  width: 100%;
+  height: 100%;
+}
+
+.ui-item figcaption {
+  text-align: center;
+}
+
+.flex {
+  display: flex;
+}
+
+.flex.centered {
+  justify-content: center;
+}
+
+/*
+ * grid background.
+ * limitation: --thickness minimum is 1px,
+ * which look like 2px (both corners).
+ */
+.ui-item,
+.background-grid {
+  --color: #3e4143;
+  --thickness: 1px;
+  --column-gap: 10%;
+  --row-gap: 10%;
+  background-image:
+    linear-gradient(
+      var(--color) var(--thickness),
+      transparent var(--thickness),
+      transparent calc(100% - var(--thickness)),
+      var(--color) calc(100% - var(--thickness))
+    ),
+    linear-gradient(
+      90deg,
+      var(--color) var(--thickness),
+      transparent var(--thickness),
+      transparent calc(100% - var(--thickness)),
+      var(--color) calc(100% - var(--thickness))
+    );
+  background-size: var(--row-gap) var(--column-gap);
+  border: var(--thickness) solid var(--color);
+}
+
+dialog {
+  border: none;
+  border-radius: 5px;
+  padding: 0;
+}
+dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+dialog img {
+  display: block;
+  max-width: 80vw;
+  max-height: 80vh;
+}
+/* optional. for active toggle */
+/* .ui-item {
+  max-height: 2.5em;
+}
+.ui-item.active {
+  grid-column-start: 1;
+  grid-column-end: 5;
+  max-height: 100%;
+  white-space: wrap;
+} */

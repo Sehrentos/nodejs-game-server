@@ -197,7 +197,7 @@ export default function LoginUI(state) {
 	 */
 	function onLogout() {
 		auth.reset() // clear JWT token & logged in state
-		stateMessage.set("")
+		stateMessage.update("")
 		refresh()
 	}
 
@@ -208,7 +208,7 @@ export default function LoginUI(state) {
 		event.preventDefault()
 
 		// reset state message
-		stateMessage.set("")
+		stateMessage.update("")
 
 		// check is loading already
 		if (isLoading.value) return
@@ -218,23 +218,23 @@ export default function LoginUI(state) {
 		const formElement = event.currentTarget
 		if (!formElement) return
 
-		const username = formElement.username?.value ?? ""
-		const password = formElement.password?.value ?? ""
-		const email = formElement.email?.value ?? ""
+		const username = formElement['username']?.value ?? ""
+		const password = formElement['password']?.value ?? ""
+		const email = formElement['email']?.value ?? ""
 
 		formElement.reset()
 
 		// update state
-		isLoading.set(true)
+		isLoading.update(true)
 		let message = "Loading..."
-		stateMessage.set(message)
+		stateMessage.update(message)
 
 		// do register or login
 		if (isRegister.value) {
 			try {
 				await auth.register(username, password, email, isRemember.value)
 				message = "Registration successful"
-			} catch (e) {
+			} catch (/** @type {any} */e) {
 				console.log("register failed", e.message)
 				message = e.message
 			}
@@ -244,7 +244,7 @@ export default function LoginUI(state) {
 				try {
 					await auth.loginToken(auth.jwtToken.value, isRemember.value)
 					message = "Login successful"
-				} catch (e) {
+				} catch (/** @type {any} */e) {
 					console.log("login (token) failed", e.message)
 					message = e.message
 				}
@@ -253,14 +253,14 @@ export default function LoginUI(state) {
 				try {
 					await auth.login(username, password, isRemember.value)
 					message = "Login successful"
-				} catch (e) {
+				} catch (/** @type {any} */e) {
 					console.log("login failed", e.message)
 					message = e.message
 				}
 			}
 		}
-		isLoading.set(false)
-		stateMessage.set(message)
+		isLoading.update(false)
+		stateMessage.update(message)
 	}
 
 	/**
@@ -271,12 +271,12 @@ export default function LoginUI(state) {
 		switch (event.target.id) {
 			case "register":
 				// @ts-ignore tested, checked exists
-				isRegister.set(event.target.checked)
-				stateMessage.set("") // reset error message
+				isRegister.update(event.target.checked)
+				stateMessage.update("") // reset error message
 				break;
 			case "remember":
 				// @ts-ignore tested, checked exists
-				isRemember.set(event.target.checked)
+				isRemember.update(event.target.checked)
 				localStorage.setItem("remember", isRemember.value.toString())
 				break;
 			default:

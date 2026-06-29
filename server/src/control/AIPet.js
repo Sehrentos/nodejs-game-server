@@ -140,8 +140,8 @@ export class AIPet {
 					return
 				}
 			}
-		} catch (error) {
-			console.error(`${this.constructor.name} ${this.entity.gid} error:`, error.message || error || '[no-code]');
+		} catch (/** @type {*} */e) {
+			console.error(`${this.constructor.name} ${this.entity.gid} error:`, e.message || e || '[no-code]');
 		}
 	}
 }

@@ -53,10 +53,10 @@ SPR[SPR_ID.PLAYER_FEMALE] = new Sprite(PATH_SPRITES + 'player_2.png', [
 // #region NPCs
 
 SPR[SPR_ID.NPC_TOWNSFOLK] = new Sprite(PATH_SPRITES + 'npc_1.png', NO_FRAMES, RGB_255)
+SPR[SPR_ID.NPC_STRANGER] = new Sprite(PATH_SPRITES + 'npc_1.png', NO_FRAMES, RGB_255)
 SPR[SPR_ID.NPC_BLACKSMITH] = new Sprite(PATH_SPRITES + 'npc_2.png', NO_FRAMES, RGB_255)
 SPR[SPR_ID.NPC_TOOL_DEALER] = new Sprite(PATH_SPRITES + 'npc_3.png', NO_FRAMES, RGB_255)
 SPR[SPR_ID.NPC_MERCHANT] = new Sprite(PATH_SPRITES + 'npc_4.png', NO_FRAMES, RGB_255)
-SPR[SPR_ID.NPC_STRANGER] = SPR[SPR_ID.NPC_TOWNSFOLK] // Stranger use same sprite as townsfolk
 
 // #endregion
 
@@ -140,10 +140,10 @@ SPR[SPR_ID.MOB_FROG] = new Sprite(PATH_SPRITES + 'frog_1.png', [
 	[250, 300, 0, 2], // right
 ], RGB_255)
 SPR[SPR_ID.MOB_LOCK_CAT] = new Sprite(PATH_SPRITES + 'lukko_kissa.png', [
-	[250, 300, 0, 0],
-	[240, 300, 0, 1], // back
-	[250, 300, 0, 3], // left
-	[250, 300, 0, 2], // right
+	[620, 978, 0, 0], // front
+	[620, 978, 0, 1], // back
+	[650, 978, 0, 2], // left
+	[660, 978, 0, 3], // right
 ], RGB_255)
 
 // #endregion

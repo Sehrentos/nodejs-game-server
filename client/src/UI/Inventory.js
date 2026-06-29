@@ -18,21 +18,22 @@ export function Inventory(state) {
 			class: "ui card ui-inventory",
 			"data-draggable": "true",
 			oncreate: (e) => {
-				const ui = e.detail.ui
 				// listen for the toggle event
-				Events.on("toggle", (data) => {
-					if (data.id !== "inventory") return
-					ui.classList.toggle("open")
+				Events.on("ui-inventory-toggle", () => {
+					//@ts-ignore
+					e.target.classList.toggle("open")
 				})
 			}
 		},
 		header("Inventory"),
 		ul({
 			oncreate: (e) => {
-				const ui = e.detail.ui
 				// subscribe to player changes for updates
 				state.player.subscribe((player) => {
-					if (player == null || player.inventory.length === 0) {
+					/** @type {HTMLElement} */
+					//@ts-ignore
+					const ui = e.target
+					if (!player.gid || player.inventory.length === 0) {
 						ui.replaceChildren(li({ class: "no-items" }, "No items..."))
 						return
 					}

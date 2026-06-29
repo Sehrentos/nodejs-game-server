@@ -33,7 +33,7 @@ export default class Sprite {
 		/** @type {TSpriteFrames} */
 		this.frames = frames
 
-		/** @type {TSpriteTransparencyColor} */
+		/** @type {TSpriteTransparencyColor|undefined} */
 		this.transparencyColor = transparencyColor
 
 		/** @type {boolean} */
@@ -106,7 +106,7 @@ export default class Sprite {
 	 * - Sets the `isLoaded` property to false.
 	 * - Logs an error message to the console.
 	 *
-	 * @param {Event} event - The error event.
+	 * @param {Event|string} event - The error event.
 	 */
 	onImageError(event) {
 		this.isLoaded = false

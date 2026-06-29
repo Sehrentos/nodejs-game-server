@@ -13,12 +13,13 @@ const { h1, p, button } = tags
  * @returns {HTMLElement}
  */
 export default function DialogConnectionClosed(state) {
-	return DialogUI({
-		id: "socket-connection",
-		isVisible: state.socket != null && state.socket.readyState === WebSocket.CLOSED,
-		isBackdropVisible: true,
-		isBackdropClose: false
-	},
+	return DialogUI(
+		{
+			id: "socket-connection",
+			isVisible: state.socket != null && state.socket.readyState === WebSocket.CLOSED,
+			isBackdropVisible: true,
+			isBackdropClose: false
+		},
 		h1("Connection closed"),
 		p("The web socket connection has been closed."),
 		p("Click the button below to log in again."),

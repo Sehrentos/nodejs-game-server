@@ -1,5 +1,5 @@
 import { Entity } from "../../../shared/models/Entity.js"
-import { WorldMap } from "../../../shared/models/WorldMap.js"
+// import { WorldMap } from "../../../shared/models/WorldMap.js"
 
 /**
  * Called when the server sends a map update.
@@ -15,11 +15,11 @@ import { WorldMap } from "../../../shared/models/WorldMap.js"
 export function onUpdateMap(socket, data) {
 	const state = socket.state
 	// update map state or create new map
-	if (state.map.value instanceof WorldMap) {
-		state.map.set((wmap) => Object.assign(wmap, data.map))
-	} else {
-		state.map.set(new WorldMap(data.map))
-	}
+	// if (state.map.value instanceof WorldMap) {
+	state.map.update((wmap) => Object.assign(wmap, data.map))
+	// } else {
+	// 	state.map.update(new WorldMap(data.map))
+	// }
 
 	// Note: these can be removed, when client-side predictions is done
 	// this is needed to also update current player position
@@ -51,11 +51,11 @@ export function onUpdateMapEntity(socket, data) {
 
 	// when map entity is also the current player
 	if (player instanceof Entity && player.gid === entity.gid) {
-		state.player.set((props) => Object.assign(props, entity));
+		state.player.update((curEntity) => Object.assign(curEntity, entity))
 	}
 
 	// update map entity
-	if (map instanceof WorldMap) {
+	if (map.name) {
 		const mapEntity = map.entities.find(e => e.gid === entity.gid)
 		if (mapEntity == null) return
 		// Note: does not trigger observer events,
@@ -63,7 +63,7 @@ export function onUpdateMapEntity(socket, data) {
 		// and set() method is not used
 		Object.assign(mapEntity, entity)
 		// call the set method to trigger observer events
-		state.map.set(map) // put back the changed state
+		state.map.update(map) // put back the changed state
 	}
 }
 
@@ -78,26 +78,26 @@ export function onUpdateMapDelta(socket, data) {
 	const player = state.player.value
 
 	// update map state or create new map
-	if (map instanceof WorldMap) {
-		// find entity in the map and update it
-		for (const entityDelta of data.entities) {
-			let entity = map.entities.find(e => e.gid === entityDelta.gid)
-			if (entity == null) continue
-			// merge entity delta data
-			Object.assign(entity, entityDelta)
+	if (!map.name) return;
 
-			// also update the current player entity props if it's in the map update
-			if (player != null && player.gid === entityDelta.gid) {
-				// player.lastX = entity.lastX
-				// player.lastY = entity.lastY
-				// player.dir = entity.dir
-				// Object.assign(player, entityDelta)
-				state.player.set((props) => Object.assign(props, entityDelta));
-			}
+	// find entity in the map and update it
+	for (const entityDelta of data.entities) {
+		let entity = map.entities.find(e => e.gid === entityDelta.gid)
+		if (entity == null) continue
+		// merge entity delta data
+		Object.assign(entity, entityDelta)
+
+		// also update the current player entity props if it's in the map update
+		if (player.gid === entityDelta.gid) {
+			// player.lastX = entity.lastX
+			// player.lastY = entity.lastY
+			// player.dir = entity.dir
+			// Object.assign(player, entityDelta)
+			state.player.update((props) => Object.assign(props, entityDelta));
 		}
-		// call the set method to trigger observer events
-		state.map.set(map) // put back the changed state
 	}
+	// call the set method to trigger observer events
+	state.map.update(map) // put back the changed state
 }
 
 /**
@@ -108,10 +108,9 @@ export function onUpdateMapDelta(socket, data) {
 export function onNewMapEntity(socket, data) {
 	const state = socket.state
 	const map = state.map.value
-	if (map instanceof WorldMap) {
-		map.entities.push(...data.entities.map(e => new Entity(e)))
-		state.map.set(map)
-	}
+	if (!map.name) return;
+	map.entities.push(...data.entities.map(e => new Entity(e)))
+	state.map.update(map)
 }
 
 /**
@@ -123,9 +122,8 @@ export function onRemoveMapEntity(socket, data) {
 	const state = socket.state
 	const entities = data.entities
 	const map = state.map.value
-	if (map instanceof WorldMap) {
-		// remove entities
-		map.entities = map.entities.filter(e => entities.some(entity => entity.gid !== e.gid))
-		state.map.set(map)
-	}
+	if (!map.name) return;
+	// remove entities
+	map.entities = map.entities.filter(e => entities.some(entity => entity.gid !== e.gid))
+	state.map.update(map)
 }

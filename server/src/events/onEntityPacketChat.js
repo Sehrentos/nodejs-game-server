@@ -40,7 +40,7 @@ export default function onEntityPacketChat(player, json, timestamp) {
 	// send to specific player name
 	player.control.world.maps.forEach((map) => {
 		map.entities.forEach((entity) => {
-			if (entity.name === json.to && entity.type === TYPE.PLAYER) {
+			if (entity.name === json.to && entity.type === TYPE.PLAYER && entity.control.socket) {
 				entity.control.socket.send(packet);
 			}
 			// implement send failed message, when receiving player was not found
@@ -71,6 +71,7 @@ function onChatCommand(entity, data, timestamp) {
 // #region commands
 
 CMD['/help'] = (entity, data, params) => {
+	if (!entity.control.socket) return
 	entity.control.socket.send(sendChat(
 		'default',
 		'Server',
@@ -81,6 +82,7 @@ CMD['/help'] = (entity, data, params) => {
 
 // return current position
 CMD['/where'] = (entity, data, params) => {
+	if (!entity.control.socket) return
 	entity.control.socket.send(sendChat(
 		'default',
 		'Server',
@@ -93,6 +95,7 @@ CMD['/where'] = (entity, data, params) => {
 CMD['/save'] = async (entity, data, params) => {
 	try {
 		const ctrl = entity.control
+		if (!ctrl.socket) return
 		// check current map is town
 		// if (!/(\stown|\svillage)/i.test(ctrl.map.name)) {
 		if (!ctrl.map.isTown) {
@@ -105,7 +108,7 @@ CMD['/save'] = async (entity, data, params) => {
 
 		ctrl.socket.send(sendChat("default", "Server", entity.name, "Position saved."))
 
-	} catch (error) {
+	} catch (/** @type {*} */error) {
 		console.log(`[Event.onChatCommand] error changing name.`, error)
 	}
 }
@@ -113,6 +116,7 @@ CMD['/save'] = async (entity, data, params) => {
 CMD['/changename'] = async (entity, data, params) => {
 	try {
 		const ctrl = entity.control
+		if (!ctrl.socket || !entity.id) return
 		let name = params.join(' ');
 
 		// blacklist validation for names
@@ -125,7 +129,7 @@ CMD['/changename'] = async (entity, data, params) => {
 		try {
 			const res = await DB.player.setName(entity.id, name)
 			name = res.name;
-		} catch (e) {
+		} catch (/** @type {*} */e) {
 			console.log('[DB] Error setting player name:', e.message || e)
 			ctrl.socket.send(sendChat("default", "Server", entity.name, "Change name failed. Name may already be in use."))
 			return
@@ -135,7 +139,7 @@ CMD['/changename'] = async (entity, data, params) => {
 		entity.name = name
 		ctrl.socket.send(sendChat("default", "Server", entity.name, "Change name success."))
 
-	} catch (error) {
+	} catch (/** @type {*} */error) {
 		console.log(`[Event.onChatCommand] error changing name.`, error)
 	}
 }
@@ -143,6 +147,7 @@ CMD['/changename'] = async (entity, data, params) => {
 CMD['/changemap'] = async (entity, data, params) => {
 	try {
 		const ctrl = entity.control
+		if (!ctrl.socket) return
 		// "<map name or id> <x> <y>"
 		const matches = params.join(' ').match(/^([a-zA-Z0-9 -_']{1,100})\s([0-9]{1,4})\s([0-9]{1,4})$/)
 		if (!matches) {
@@ -158,8 +163,8 @@ CMD['/changemap'] = async (entity, data, params) => {
 			ctrl.socket.send(sendChat("default", "Server", entity.name, `The map "${mapId}" does not exist.`))
 			return
 		}
-		map.world.changeMap(entity, mapId, mapX, mapY)
-	} catch (error) {
+		map.world?.changeMap(entity, mapId, mapX, mapY)
+	} catch (/** @type {*} */error) {
 		console.log(`[Event.onChatCommand] error changing map.`, error.message)
 	}
 }
@@ -168,6 +173,7 @@ CMD['/changemap'] = async (entity, data, params) => {
 CMD['/disguise'] = async (entity, data, params) => {
 	try {
 		const ctrl = entity.control
+		if (!ctrl.socket) return
 		const name = params.join(' ');
 		const sprite = name === '' ? 0 : parseInt(name, 10);
 		console.log(`[CMD.disguise] sprite: ${sprite}`)
@@ -185,7 +191,7 @@ CMD['/disguise'] = async (entity, data, params) => {
 		// success
 		entity.spriteId = sprite
 		ctrl.socket.send(sendChat("default", "Server", entity.name, `Disguise changed to spriteId:${sprite}`))
-	} catch (error) {
+	} catch (/** @type {*} */error) {
 		console.log(`[Event.onChatCommand] error changing disguise.`, error)
 	}
 }

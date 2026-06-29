@@ -23,9 +23,9 @@ export default function onEntityUpdatePet(pet, timestamp) {
 		// }
 
 		// call AI onUpdate, if it exists
-		ctrl.ai.onUpdate(timestamp)
+		ctrl.ai?.onUpdate(timestamp)
 
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`[Event.onEntityUpdatePet] ${pet.gid} error:`, ex.message || ex || '[no-code]');
 	}
 }

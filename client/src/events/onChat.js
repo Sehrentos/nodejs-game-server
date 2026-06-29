@@ -10,7 +10,7 @@ export function onChat(socket, data) {
 	const state = socket.state
 	// console.log("Chat:", data);
 	// update chat state
-	state.chat.set((current) => ([...current, {
+	state.chat.update((current) => ([...current, {
 		...data,
 		timestamp: Date.now()
 	}]))

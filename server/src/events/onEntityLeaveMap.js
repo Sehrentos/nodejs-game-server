@@ -28,14 +28,14 @@ export default async function onEntityLeaveMap(entity, map, oldMap) {
 		// notify other players about the player entering the map
 		const entityPets = map.entities.filter(e => e.type === TYPE.PET && e.owner.gid === entity.gid)
 		for (let other of map.entities) {
-			if (other.type === TYPE.PLAYER && other.gid !== entity.gid) {
+			if (other.type === TYPE.PLAYER && other.gid !== entity.gid && other.control.socket) {
 				other.control.socket.send(sendMapRemoveEntity(entity, ...entityPets))
 			}
 		}
 
 		return true
 
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`[Event.onEntityLeaveMap] id:${entity.id} "${entity.name}" leave map error:`, ex.message || ex || '[no-code]');
 		return false
 	}

@@ -65,7 +65,7 @@ function getPlayerProps(player) {
  * Note: some properties are filtered on purpose, so the client does not know everything.
  *
  * @param {import("../../../shared/models/Entity.js").TEntityProps} player - A player object.
- * @param {string[]} [props] - optional. Specific player properties to send.
+ * @param {string[]} props - optional. Specific player properties to send.
  * @returns {string} The JSON stringified packet.
  *
  * @typedef {Object} TPlayerPacket - Player update sent from the server
@@ -106,9 +106,9 @@ export function sendPlayer(player, ...props) {
  * @prop {import("../../../shared/models/Entity.js").TEntityProps} player
  */
 export function sendPlayerUpdate(player) {
-	if (player == null) return
+	if (player == null) return null
 	const delta = getDeltaUpdates(player)
-	if (delta == null) return
+	if (delta == null) return null
 	return JSON.stringify({ type: "player-update", player: delta })
 }
 
@@ -191,7 +191,7 @@ function getDeltaUpdates(entity) {
 	}
 
 	// if no properties have changed, return null
-	if (Object.keys(entityProps).length === 0) return
+	if (Object.keys(entityProps).length === 0) return null
 
 	// remove any circular references
 	delete delta.control;

@@ -6,13 +6,16 @@ import HtmlWebpackPlugin from 'html-webpack-plugin';
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 
-export default {
+/** @type {import('webpack').Configuration} */
+const config = {
 	mode: 'development',
-	entry: './src/index.js',
+	entry: {
+		index: './src/index.js',
+	},
 	output: {
-		filename: 'bundle.js',
+		filename: 'bundle.[name].js',
 		path: path.resolve(__dirname, 'dist'),
-		clean: true,
+		clean: false, // do not clean dist folder before build
 	},
 	resolve: {
 		extensions: ['.js', '.mjs'],
@@ -36,7 +39,8 @@ export default {
 		}),
 		new HtmlWebpackPlugin({
 			title: 'NodeJS Game Server',
-		}),
+			filename: '[name].html',
+		})
 	],
 	module: {
 		rules: [
@@ -62,3 +66,5 @@ export default {
 		],
 	},
 }
+
+export default config;

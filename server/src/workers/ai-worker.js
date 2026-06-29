@@ -1,13 +1,14 @@
 import { parentPort } from 'worker_threads';
 
+// TODO work in progress
 // Simple AI worker prototype: receives an array of entities and returns actions
 // Expected message: { timestamp: number, entities: [{ gid, type, lastX, lastY, range, saveX, saveY, dir, hp, mapId }] }
 
-parentPort.on('message', (msg) => {
+parentPort?.on('message', (msg) => {
   try {
     const { timestamp, entities } = msg;
     if (!entities || entities.length === 0) {
-      parentPort.postMessage({ timestamp, actions: [] });
+      parentPort?.postMessage({ timestamp, actions: [] });
       return;
     }
 
@@ -46,8 +47,8 @@ parentPort.on('message', (msg) => {
       }
     }
 
-    parentPort.postMessage({ timestamp, actions });
+    parentPort?.postMessage({ timestamp, actions });
   } catch (err) {
-    parentPort.postMessage({ timestamp: msg?.timestamp || Date.now(), actions: [], error: String(err) });
+    parentPort?.postMessage({ timestamp: msg?.timestamp || Date.now(), actions: [], error: String(err) });
   }
 });

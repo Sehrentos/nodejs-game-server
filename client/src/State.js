@@ -1,4 +1,7 @@
 import Observable from "./utils/Observable.js";
+import { Entity } from "../../shared/models/Entity.js";
+import { WorldMap } from "../../shared/models/WorldMap.js";
+import { Auth } from "./Auth.js";
 
 /**
  * Game state constainer
@@ -13,12 +16,6 @@ export class State {
 
 		// /** @type {import("./locale/locale.js").TLocale|null} */
 		// this.locale= null
-
-		/**
-		 * Game canvas element
-		 * @type {null|HTMLCanvasElement}
-		 */
-		this.canvas = null
 
 		/**
 		 * Game UI elements / components
@@ -46,9 +43,9 @@ export class State {
 
 		/**
 		 * Authentication state
-		 * @type {import("./Auth.js").Auth|null}
+		 * @type {import("./Auth.js").Auth}
 		 */
-		this.auth = null
+		this.auth = new Auth()
 
 		/**
 		 * WebSocket controller
@@ -58,9 +55,9 @@ export class State {
 
 		/**
 		 * Player state
-		 * @type {Observable<null|import("../../shared/models/Entity.js").Entity>}
+		 * @type {Observable<import("../../shared/models/Entity.js").Entity>}
 		 */
-		this.player = new Observable(null)
+		this.player = new Observable(new Entity({}))
 
 		/**
 		 * Player controller
@@ -70,9 +67,9 @@ export class State {
 
 		/**
 		 * World map state
-		 * @type {Observable<null|import("../../shared/models/WorldMap.js").WorldMap>}
+		 * @type {Observable<import("../../shared/models/WorldMap.js").WorldMap>}
 		 */
-		this.map = new Observable(null)
+		this.map = new Observable(new WorldMap({}))
 
 		/**
 		 * Chat state

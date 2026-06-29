@@ -15,7 +15,7 @@ export default function draggable(element) {
 	let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0
 	let isDragging = false, isTouch = false
 
-	element.dataset.draggable = "true"
+	element.dataset['draggable'] = "true"
 	element.addEventListener('mousedown', dragMouseDown)
 	element.addEventListener('touchstart', dragMouseDown)
 
@@ -32,7 +32,7 @@ export default function draggable(element) {
 		document.addEventListener('touchend', closeDragElement)
 		document.addEventListener('mousemove', elementDrag)
 		document.addEventListener('touchmove', elementDrag)
-		element.dataset.draggableDragging = "false"
+		element.dataset['draggableDragging'] = "false"
 		isDragging = false
 	}
 
@@ -46,8 +46,8 @@ export default function draggable(element) {
 		pos2 = pos4 - y
 		pos3 = x
 		pos4 = y
-		element.dataset.draggableDragged = "true"
-		element.dataset.draggableDragging = "true"
+		element.dataset['draggableDragged'] = "true"
+		element.dataset['draggableDragging'] = "true"
 		element.style.top = (element.offsetTop - pos2) + "px"
 		element.style.left = (element.offsetLeft - pos1) + "px"
 		isDragging = true
@@ -72,7 +72,7 @@ export default function draggable(element) {
 		}
 
 		isDragging = false
-		element.dataset.draggableDragging = "false"
+		element.dataset['draggableDragging'] = "false"
 	}
 
 	return element
@@ -110,10 +110,10 @@ export function addDraggableEventListeners(props = {}) {
 	function onResize() {
 		if (resizeTimeout) return
 		resizeTimeout = setTimeout(() => resizeTimeout = null, 100)
-		// find any elements with attribute data-draggable-dragged
+		// @ts-ignore find any elements with attribute data-draggable-dragged
 		document.querySelectorAll("[data-draggable-dragged]").forEach((/** @type {HTMLElement} */ui) => {
 			ui.style.top = ui.style.left = ""
-			ui.dataset.draggableDragged = "false"
+			ui.dataset['draggableDragged'] = "false"
 		})
 	}
 
@@ -133,7 +133,7 @@ export function addDraggableEventListeners(props = {}) {
 		document.addEventListener('touchend', closeDragElement)
 		document.addEventListener('mousemove', elementDrag)
 		document.addEventListener('touchmove', elementDrag)
-		target.dataset.draggableDragging = "false"
+		target.dataset['draggableDragging'] = "false"
 		isDragging = false
 	}
 
@@ -147,8 +147,8 @@ export function addDraggableEventListeners(props = {}) {
 		pos2 = pos4 - positions.y
 		pos3 = positions.x
 		pos4 = positions.y
-		target.dataset.draggableDragged = "true"
-		target.dataset.draggableDragging = "true"
+		target.dataset['draggableDragged'] = "true"
+		target.dataset['draggableDragging'] = "true"
 		target.style.top = (target.offsetTop - pos2) + "px"
 		target.style.left = (target.offsetLeft - pos1) + "px"
 		isDragging = true
@@ -173,7 +173,7 @@ export function addDraggableEventListeners(props = {}) {
 		}
 
 		isDragging = false
-		target.dataset.draggableDragging = "false"
+		target.dataset['draggableDragging'] = "false"
 	}
 }
 

@@ -11,14 +11,14 @@ import { sendHeartbeat } from "./sendHeartbeat.js";
 export default function onEntityPacketPing(entity, data) {
 	try {
 		// check if data is valid
-		if (data == null || data.type !== 'ping' && typeof data.timestamp !== "number") {
+		if (!entity.control.socket || data == null || data.type !== 'ping' && typeof data.timestamp !== "number") {
 			return
 		}
 
 		// return the timestamp back to the client
 		entity.control.socket.send(sendHeartbeat('pong', data.timestamp))
 
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`[Event.onEntityPacketPing] ${entity.gid} error:`, ex.message || ex || '[no-code]');
 	}
 }

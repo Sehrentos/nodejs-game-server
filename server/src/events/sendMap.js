@@ -97,7 +97,7 @@ function getEntityDelta(entity) {
 	 * these are the properties that have changed.
 	 * @type {import("../../../shared/models/Entity.js").TEntityProps}
 	 */
-	let entityProps
+	let entityProps = {}
 	/**
 	 * these are used to identify if an entity property has changed,
 	 * since the last time it was checked from delta.
@@ -129,7 +129,7 @@ function getEntityDelta(entity) {
 	}
 
 	// if no properties have changed, return null
-	if (entityProps == null) return
+	if (Object.keys(entityProps).length === 0 || entityProps == null) return null
 
 	// remove any circular references
 	delete delta.control;
@@ -210,7 +210,7 @@ export function sendMapUpdate(player, map) {
 		if (delta != null) updateStack.push(delta)
 	}
 
-	if (updateStack.length === 0) return
+	if (updateStack.length === 0) return null
 	return JSON.stringify({ type: "map-update", entities: updateStack })
 }
 
@@ -283,7 +283,7 @@ export function sendMapRemoveEntity(...entity) {
  * Creates a "packet" containing the state of Entity on the map.
  *
  * @param {import("../../../shared/models/Entity.js").TEntityProps} entity
- * @param {string[]} [props] - optional. Specific properties to send.
+ * @param {string[]} props - optional. Specific properties to send.
  * @returns {string} The JSON stringified packet.
  *
  * @typedef {Object} TMapEntityPacket - Packet sent from the server

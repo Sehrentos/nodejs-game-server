@@ -36,8 +36,8 @@ export class EntityControl {
 	 * Creates a new EntityControl instance.
 	 * @param {import("../../../shared/models/Entity.js").Entity} entity - The entity to control.
 	 * @param {import("../World.js").World} world - The world instance.
-	 * @param {import("ws").WebSocket=} socket - The WebSocket instance.
-	 * @param {import("../../../shared/models/WorldMap.js").WorldMap=} map - The map instance.
+	 * @param {import("ws").WebSocket|undefined|null} socket - The WebSocket instance.
+	 * @param {import("../../../shared/models/WorldMap.js").WorldMap} map - The map instance.
 	 */
 	constructor(entity, world, socket, map) {
 		/** @type {DOMHighResTimeStamp} - Created timestamp */
@@ -49,7 +49,7 @@ export class EntityControl {
 		/** @type {import("../World.js").World} - World instance */
 		this.world = world
 
-		/** @type {import("ws").WebSocket} - Web Socket instance */
+		/** @type {import("ws").WebSocket|undefined|null} - Web Socket instance */
 		this.socket = socket
 
 		/** @type {import("../../../shared/models/WorldMap.js").WorldMap} - WorldMap instance */
@@ -84,7 +84,7 @@ export class EntityControl {
 		this.skillControl = new SkillControl(entity);
 
 		// bind WebSocket functions for Players
-		if (entity.type === TYPE.PLAYER) {
+		if (entity.type === TYPE.PLAYER && this.socket) {
 			// register this player control to world's central scheduler
 			if (this.world && typeof this.world.registerPlayerControl === 'function') {
 				this.world.registerPlayerControl(this)
@@ -121,11 +121,12 @@ export class EntityControl {
 			// this.socket.send(sendRateLimit('Too many requests.'));
 			return;
 		}
+		//#region test received binary packet
 		// check if the message is binary (not JSON)
 		if (isBinary) {
 			console.log(`[${this.constructor.name}] "${this.entity.name}" sent binary message!`);
 			console.log("Binary messages is not fully implemented.");
-
+			// TODO change JSON to raw packets using PacketManager
 			// server reads test binary packet
 			// const buffer = new ArrayBuffer(9); // 1 byte ID + 4 byte float X + 4 byte float Y
 			// const buffer = Buffer.from(data); // 1 byte ID + 4 byte float X + 4 byte float Y
@@ -139,6 +140,7 @@ export class EntityControl {
 			console.log(`[${this.constructor.name}] "${this.entity.name}" sent binary message!`, type, decoded.x, decoded.y);
 			return;
 		}
+		//#endregion
 		// This code will only execute if the message is NOT rate limited.
 		try {
 			// @ts-ignore limit the size of the message, player can send to server
@@ -162,7 +164,7 @@ export class EntityControl {
 					console.log(`[${this.constructor.name}] message "${this.entity.name}":`, json)
 					break;
 			}
-		} catch (e) {
+		} catch (/** @type {*} */e) {
 			console.log(`[${this.constructor.name}] message "${this.entity.name}" error:`, (e.message || e), data)
 		}
 	}
@@ -174,6 +176,9 @@ export class EntityControl {
 		try {
 			const player = this.entity
 			const world = player.control.world
+
+			if (!this.socket || !this._onSocketClose || !this._onSocketError || !this._onSocketMessage || !player.aid) return
+
 			console.log(`[${this.constructor.name}] onSocketClose "${player.name}" connection closed.`);
 			// unregister from world's scheduler so central timers stop calling this control
 			if (this.world && typeof this.world.unregisterPlayerControl === 'function') {
@@ -201,14 +206,14 @@ export class EntityControl {
 			const playerMap = player.control.map
 			const playerPets = playerMap.entities.filter(entity => entity.type === TYPE.PET && entity.owner.gid === player.gid)
 			for (let other of playerMap.entities) {
-				if (other.type === TYPE.PLAYER && other.gid !== player.gid) {
+				if (other.type === TYPE.PLAYER && other.gid !== player.gid && other.control.socket) {
 					other.control.socket.send(sendMapRemoveEntity(player, ...playerPets))
 				}
 			}
 			// remove player from map
 			// remove player pets from map
 			removeEntityFromMaps(player, true)
-		} catch (e) {
+		} catch (/** @type {*} */e) {
 			console.log(`[${this.constructor.name}] onSocketClose "${this.entity.name}" error:`, (e.message || e))
 		}
 	}
@@ -231,11 +236,7 @@ export class EntityControl {
 			cb = options
 			options = undefined
 		}
-		try {
-			if (!this.socket || this.socket.readyState !== 1) return
-		} catch (e) {
-			return
-		}
+		if (!this.socket || this.socket.readyState !== 1 || !this._maxBufferedAmount || !this._sendQueue || !this._originalSocketSend) return
 
 		const buffered = (this.socket && this.socket.bufferedAmount) || 0
 		// if socket is already above threshold or queue has pending items, enqueue
@@ -264,17 +265,12 @@ export class EntityControl {
 	 * to be flushed repeatedly.
 	 */
 	_flushSendQueue() {
-		if (this._sendInProgress) return
-		if (this._sendQueue.length === 0) return
-		try {
-			if (!this.socket || this.socket.readyState !== 1) {
-				this._sendQueue = []
-				return
-			}
-		} catch (e) {
+		if (!this.socket || this.socket.readyState !== 1 || !this._sendQueue || !this._originalSocketSend) {
 			this._sendQueue = []
 			return
 		}
+		if (this._sendInProgress) return
+		if (this._sendQueue.length === 0) return
 		this._sendInProgress = true
 		const item = this._sendQueue.shift()
 		this._originalSocketSend(item.data, item.options, (err) => {
@@ -289,6 +285,7 @@ export class EntityControl {
 	 * The packet contains the current timestamp and is serialized to JSON format.
 	 */
 	onSocketHeartbeat() {
+		if (!this.socket || this.socket.readyState !== 1) return
 		this.socket.send(sendHeartbeat("ping", performance.now()))
 		this.entity.emit('socket.heartbeat')
 	}
@@ -391,16 +388,12 @@ export class EntityControl {
 			for (const entity of nearbyEntities) {
 				// Monster interaction, player needs to be in range
 				if (entity.type === TYPE.MONSTER) {
-					// has target set and still in range?
-					// then start combat
-					if (this._attacking != null || this._follow != null) {
-						this.attack(this._attacking || this._follow, timestamp)
-						return
-					}
+					this.attack(this._attacking || this._follow, timestamp)
+					return
 				}
 			}
-		} catch (error) {
-			console.error(`[${this.constructor.name}] nearbyAutoAttack (gid: ${this.entity.gid}) error:`, error.message || error || '[no-code]');
+		} catch (/** @type {*} */e) {
+			console.error(`[${this.constructor.name}] nearbyAutoAttack (gid: ${this.entity.gid}) error:`, e.message || e || '[no-code]');
 		}
 	}
 
@@ -408,10 +401,11 @@ export class EntityControl {
 	 * Start attacking the target entity
 	 * - call stopMoveTo method
 	 *
-	 * @param {import("../../../shared/models/Entity.js").Entity} entity - The target entity to attack.
+	 * @param {import("../../../shared/models/Entity.js").Entity|undefined|null} entity - The target entity to attack.
 	 * @param {number} timestamp - The current timestamp in milliseconds.
 	 */
 	attack(entity, timestamp) {
+		if (!entity) return
 		if (entity.hp <= 0) return // must be alive
 		if (entity.type === TYPE.NPC) return // NPC can't be attacked
 		if (entity.type === TYPE.PORTAL) return // PORTAL can't be attacked
@@ -455,6 +449,7 @@ export class EntityControl {
 	 * @param {number} extraMultiplyer - An extra multiplier for the damage for example skill use bonus
 	 */
 	takeDamageFrom(attacker, extraMultiplyer = 1.0) {
+		if (!this.entity) return
 		if (this.entity.hp <= 0) return // must be alive
 		if (this.entity.type === TYPE.NPC) return // NPC can't take damage
 		if (this.entity.type === TYPE.PORTAL) return // PORTAL can't take damage
@@ -517,7 +512,7 @@ export class EntityControl {
 			console.log('[DB] inventory sync result:', itemsUpdate)
 			player.emit('sync.saved', player.gid)
 			return playerUpdate
-		} catch (e) {
+		} catch (/** @type {*} */e) {
 			console.log(`[${this.constructor.name}] syncPlayerToDb error:`, (e.message || e))
 			return null
 		}
@@ -558,7 +553,7 @@ export class EntityControl {
 		}
 		// different map, join
 		if (this.entity.type === TYPE.PLAYER) {
-			this.map.world.changeMap(this.entity, this.entity.saveMap, this.entity.saveX, this.entity.saveY).then(() => {
+			this.map.world?.changeMap(this.entity, this.entity.saveMap, this.entity.saveX, this.entity.saveY).then(() => {
 				this.entity.emit('savePosition', this.entity.gid)
 			})
 		}

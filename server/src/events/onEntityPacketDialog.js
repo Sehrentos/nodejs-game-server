@@ -34,6 +34,7 @@ export default async function onEntityPacketDialog(entity, data, timestamp) {
 
 			case 'sell':
 				console.log(`${TAG} "${entity.name}" wants to sell items (gid: ${data.gid})`, data.data?.sellItems)
+				if (!data.data?.sellItems) return
 				await sellSelectedItems(entity, data.data.sellItems)
 				break;
 
@@ -46,7 +47,7 @@ export default async function onEntityPacketDialog(entity, data, timestamp) {
 				console.log(`${TAG} unknown action: ${data.action}`, data)
 				break;
 		}
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`${TAG} ${entity.gid} error:`, ex.message || ex || '[no-code]');
 	}
 }
@@ -60,7 +61,7 @@ export default async function onEntityPacketDialog(entity, data, timestamp) {
 async function sellSelectedItems(entity, sellItems) {
 	let totalSellPrice = 0
 	let totalSellAmount = 0
-
+	if (!entity.control.socket) return
 	// unblock movement in case it wasn't already
 	// await user to select close in the dialog
 	// entity.isMoveable = true
@@ -114,7 +115,7 @@ async function sellSelectedItems(entity, sellItems) {
 async function sellAllItems(entity) {
 	let totalSellPrice = 0
 	let totalSellAmount = 0
-
+	if (!entity.control.socket) return
 	// unblock movement in case it wasn't already
 	entity.isMoveable = true
 

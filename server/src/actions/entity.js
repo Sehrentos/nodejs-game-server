@@ -8,6 +8,7 @@ import { PLAYER_BASE_HP_REGEN } from "../../../shared/Constants.js"
 import { getItemByItemId } from "../../../shared/data/ITEMS.js"
 import { SPR_ID } from "../../../shared/enum/Sprite.js"
 import { Item } from "../../../shared/models/Item.js"
+import { SKILL_ID } from "../../../shared/enum/Skill.js"
 import { sendChat } from "../events/sendChat.js"
 import { sendPlayer } from "../events/sendPlayer.js"
 import createGameId from "../utils/createGameId.js"
@@ -175,6 +176,8 @@ export async function createPlayerEntity(world, ws, account) {
 		// saveY: 830,
 		speed: 20,//ENTITY_MOVE_SPEED / 2,
 		hpRecovery: PLAYER_BASE_HP_REGEN,
+		// TODO skills are now static, but this should be dynamic in future?
+		skills: [SKILL_ID.HEAL, SKILL_ID.STRIKE, SKILL_ID.TAME]
 	})
 
 	// load players data from database
@@ -193,32 +196,37 @@ export async function createPlayerEntity(world, ws, account) {
 		// merge existing player data from db
 		Object.assign(player, players[0])
 	}
+	if (!player.id) {
+		console.error('[World] Error creating player entity. ID is missing.')
+		return
+	}
 
 	// load inventory items from database
 	const items = await DB.inventory.getAll(player.id)
 	// set player inventory items
 	player.inventory = items.map(item => {
-		return new Item(Object.assign({}, getItemByItemId(item.id), item))
+		return new Item(Object.assign({}, getItemByItemId(item.id || 0), item))
 	})
-
+	const map = await world.loadMap(player.lastMap || 1) // Lobby town
+	// if (map == null) {
+	// 	console.log('[World] Error loading map for player', player.name, player.aid)
+	// 	ws.close(4401, 'Server error')
+	// 	return
+	// }
 	// set player controller
-	// Note: control.map will be set in onEnterMap
-	player.control = new EntityControl(player, world, ws)
+	player.control = new EntityControl(player, world, ws, map)
 	console.log(`[World] Player "${player.name}" (id:${player.id} aid:${player.aid} lastLogin:${player.lastLogin}) connection established.`)
 	ws.send(sendPlayer(player))
 
 	// make the player join map and update entity map property
-	const map = await world.changeMap(
-		player,
-		player.lastMap || 1, //Lobby town
-		player.lastX || -1,
-		player.lastY || -1
-	)
-	if (map == null) {
-		console.log('[World] Error loading map for player', player.name, player.aid)
-		ws.close(4401, 'Server error')
-		return
-	}
+	// const map = await world.changeMap(
+	// 	player,
+	// 	player.lastMap || 1, //Lobby town
+	// 	player.lastX || -1,
+	// 	player.lastY || -1
+	// )
+	await addEntityToMap(map, player, player.lastX || -1, player.lastY || -1)
+
 	// send welcome message
 	ws.send(sendChat(
 		'default',

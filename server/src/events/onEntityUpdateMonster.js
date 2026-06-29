@@ -23,9 +23,9 @@ export default function onEntityUpdateMonster(mob, timestamp) {
 		}
 
 		// call AI onUpdate, if it exists
-		ctrl.ai.onUpdate(timestamp)
+		ctrl.ai?.onUpdate(timestamp)
 
-	} catch (ex) {
+	} catch (/** @type {*} */ex) {
 		console.error(`[Event.onEntityUpdateMonster] ${mob.gid} error:`, ex.message || ex || '[no-code]');
 	}
 }

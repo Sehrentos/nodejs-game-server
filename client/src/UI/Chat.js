@@ -68,7 +68,7 @@ export function Chat(state) {
 		defaultChannel.replaceChildren(...createChannelItem("default"))
 		logChannel.replaceChildren(...createChannelItem("log"))
 		setScroll()
-	})
+	}, true) // run after set to initialize the chat with current state
 
 	// subscribe to activeTab changes for updates
 	activeTab.subscribe((active) => {
@@ -120,7 +120,7 @@ export function Chat(state) {
 		if (!_activeTab) return
 
 		// update active tab
-		activeTab.set(_activeTab)
+		activeTab.update(_activeTab)
 		// @ts-ignore
 		document.querySelector("div.ui-chat input#chat-input")?.focus()
 	}
@@ -182,7 +182,7 @@ export function Chat(state) {
 		event.preventDefault()
 
 		// socket and player state exists
-		if (state.socket == null || state.player.value == null) return false
+		if (state.socket == null || !state.player.value.gid) return false
 
 		/** @type {HTMLFormElement|null} - chat form element **/
 		// @ts-ignore
@@ -274,22 +274,22 @@ export function Chat(state) {
 		event.stopPropagation()
 	}
 
-	return div({
-		class: "ui ui-chat open",
-		oncreate: (e) => {
-			const ui = e.detail.ui
-			// add event listeners
-			window.addEventListener("keydown", onKeydownListener)
-			ui.addEventListener("selectstart", onSelectStart)
-			ui.addEventListener("focusin", onFocusIn)
-			ui.addEventListener("focusout", onFocusOut)
-			// listen for the toggle event
-			Events.on("toggle", (data) => {
-				if (data.id !== "chat") return
-				ui.classList.toggle("open")
-			})
-		}
-	},
+	return div(
+		{
+			class: "ui ui-chat open",
+			oncreate: (e) => {
+				/** @type {HTMLElement} */
+				//@ts-ignore
+				const ui = e.target
+				// add event listeners
+				window.addEventListener("keydown", onKeydownListener)
+				ui.addEventListener("selectstart", onSelectStart)
+				ui.addEventListener("focusin", onFocusIn)
+				ui.addEventListener("focusout", onFocusOut)
+				// listen for the toggle event
+				Events.on("ui-chat-toggle", () => ui.classList.toggle("open"))
+			}
+		},
 		form({ id: "chat-form", autocomplete: "off", onsubmit },
 			/** create tabs */
 			div({ class: "tab", onclick: onClickTabs },

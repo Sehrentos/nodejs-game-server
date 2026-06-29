@@ -1,31 +1,38 @@
 {
 	"compilerOptions": {
-		"strict": false,
 		"allowJs": true,
 		"checkJs": true,
+		"strict": true,
 		"noEmit": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"allowUnusedLabels": false,
+		"noUncheckedSideEffectImports": true,
+		"noFallthroughCasesInSwitch": true,
+		"allowUnreachableCode": false,
+		"noUncheckedIndexedAccess": true,
+		"noPropertyAccessFromIndexSignature": true,
+		"erasableSyntaxOnly": true,
+		"noImplicitOverride": true,
+		"noImplicitAny": false,
 		"module": "Preserve",
 		"target": "ESNext",
 		"moduleResolution": "bundler",
-		"noImplicitAny": false,
 		"resolveJsonModule": false,
-		"noImplicitReturns": true,
 		"typeRoots": [
-			"./node_modules/@types",
-			"./types",
-		],
+			"./node_modules/@types"
+		]
 	},
 	"exclude": [
 		"dist",
-		"docs",
-		"node_modules",
+		"node_modules"
 	],
 	"include": [
 		"**/*.js",
-		"**/*.ts", "../shared/utils/EventEmitter.js",
+		"**/*.ts"
 	],
 	"typeAcquisition": {
 		"enable": true,
-		"include": [],
-	},
+		"include": []
+	}
 }
